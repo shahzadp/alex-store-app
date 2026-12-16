@@ -24,7 +24,7 @@ self-contained.
   keeps them on disk, and `_prewarmImages` warms the cache for every
   product and collection image as soon as the catalog lands, so a warm cold
   start paints photos instead of tint placeholders.
-- Reads the site's `catalog.json` on every launch; caches a copy for offline.
+- Reads the published `catalog.json` (Supabase REST, written by the Store admin panel) on every launch; caches a copy for offline.
 - Search: ternlight `base@0.1.1`, **compiled to native Rust** and called over
   `dart:ffi`, ranking the site's published vectors. The boundary is
   hand-written: `rust/src/ffi.rs` and

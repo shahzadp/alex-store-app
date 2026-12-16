@@ -28,8 +28,31 @@ import 'rust_search_engine.dart';
 /// same URLs.
 const String kSiteUrl = 'https://shahzadp.github.io/store';
 
-/// Where the catalog lives.
-const String kCatalogUrl = '$kSiteUrl/catalog.json';
+/// Where the catalog lives: the published copy in Supabase, written by the
+/// admin panel, so a publish reaches the app without a site redeploy. The REST
+/// endpoint answers with the stored file as `[{"content": "..."}]`, which
+/// `_fetch` unwraps.
+const String kCatalogUrl =
+    'https://eyiyoluyrkgtquvqipxk.supabase.co/rest/v1/catalog_files?select=content&name=eq.catalog.json';
+
+/// The publishable key. Safe to ship: row-level security grants read only.
+const String kCatalogKey = 'sb_publishable_QoHLNFBW95FsdB9Zr7Ddgg_UXvW9BBb';
+
+/// Unwraps the Supabase REST envelope `[{"content": "..."}]` around the stored
+/// catalog file. Anything that is not that envelope (an older catalog.json, a
+/// cached copy) passes through untouched.
+String unwrapCatalogBody(String body) {
+  final decoded = jsonDecode(body);
+  if (decoded is! List) return body;
+  if (decoded.isEmpty) {
+    throw const HttpException('catalog.json has not been published yet');
+  }
+  final content = (decoded.first as Map)['content'];
+  if (content is! String || content.isEmpty) {
+    throw const HttpException('catalog.json was empty');
+  }
+  return content;
+}
 
 /// The canonical web address for a product — the site's `product.html`.
 ///
@@ -258,6 +281,8 @@ class CatalogService {
 
     try {
       final request = await client.getUrl(Uri.parse(target));
+      request.headers.set('apikey', kCatalogKey);
+      request.headers.set('Authorization', 'Bearer $kCatalogKey');
       final response = await request.close().timeout(timeout);
 
       if (response.statusCode != 200) {
@@ -267,10 +292,7 @@ class CatalogService {
       final body = await response.transform(utf8.decoder).join();
       if (body.isEmpty) throw HttpException('catalog.json was empty');
 
-      // Cached aggressively: the file is versioned by the site's own cache
-      // headers, and re-fetching 23 KB on every cold start is not worth the
-      // bytes. The failure path above still handles a stale file.
-      return body;
+      return unwrapCatalogBody(body);
     } finally {
       client.close(force: true);
     }

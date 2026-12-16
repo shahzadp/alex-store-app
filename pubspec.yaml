@@ -1,5 +1,5 @@
 name: alex_store
-description: The Alex Store Android app. Reads the same catalog.json the website serves, with on-device semantic search from a native ternlight engine.
+description: The Alex Store Android app. Reads the same catalog.json the website publishes, with on-device semantic search from a native ternlight engine.
 publish_to: "none"
 
 # The app version and the versionCode are what appear in the About screen of
@@ -17,7 +17,7 @@ publish_to: "none"
 # concerned, whatever the bytes are. Anything published from here on gets its
 # own versionCode, and the number below is bumped whenever the artifact changes
 # rather than only when the feature set does.
-version: 1.4.0+10
+version: 1.4.1+11
 
 environment:
   sdk: ">=3.5.0 <4.0.0"
