@@ -175,7 +175,7 @@ class Product {
     required this.slug,
     required this.name,
     required this.category,
-    this.supplier = '',
+    this.vendor = '',
     required this.price,
     required this.inStock,
     required this.description,
@@ -191,9 +191,9 @@ class Product {
   final String name;
   final String category;
 
-  /// Who supplies it, from `catalog.json`'s `supplier`. Empty means none, and
-  /// the product page then shows no supplier tag.
-  final String supplier;
+  /// Who supplies it, from `catalog.json`'s `vendor`. Empty means none, and
+  /// the product page then shows no vendor tag.
+  final String vendor;
 
   final Price price;
   final bool inStock;
@@ -261,7 +261,7 @@ class Product {
       category: (json['category'] as String?)?.trim().isNotEmpty == true
           ? (json['category'] as String).trim()
           : 'General',
-      supplier: (json['supplier'] as String?)?.trim() ?? '',
+      vendor: (json['vendor'] as String?)?.trim() ?? '',
       price: Price.paisa(_asInt(json['price_cents'])),
       inStock: json['in_stock'] != false,
       description: (json['description'] as String?) ?? '',
@@ -405,12 +405,12 @@ class Catalog {
     return set;
   }
 
-  /// Distinct suppliers across the catalog. Empty when nothing has one, and
-  /// the shop then hides the supplier filter row entirely.
-  Set<String> get suppliers {
+  /// Distinct vendors across the catalog. Empty when nothing has one, and
+  /// the shop then hides the vendor filter row entirely.
+  Set<String> get vendors {
     final set = <String>{};
     for (final p in products) {
-      if (p.supplier.isNotEmpty) set.add(p.supplier);
+      if (p.vendor.isNotEmpty) set.add(p.vendor);
     }
     return set;
   }

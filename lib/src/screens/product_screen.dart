@@ -124,7 +124,7 @@ class _ProductScreenState extends State<ProductScreen> {
               Text(product.name,
                   style: Theme.of(context).textTheme.headlineMedium),
               const SizedBox(height: StoreTheme.spaceSm),
-              _Category(category: product.category, supplier: product.supplier),
+              _Category(category: product.category, vendor: product.vendor),
               const SizedBox(height: StoreTheme.spaceMd),
               _PriceBlock(
                 product: product,
@@ -182,22 +182,22 @@ class _ProductScreenState extends State<ProductScreen> {
 }
 
 class _Category extends StatelessWidget {
-  const _Category({required this.category, required this.supplier});
+  const _Category({required this.category, required this.vendor});
 
   final String category;
-  final String supplier;
+  final String vendor;
 
-  void _openShop(BuildContext context, {String? category, String? supplier}) {
+  void _openShop(BuildContext context, {String? category, String? vendor}) {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) =>
-            ShopScreen(initialCategory: category, initialSupplier: supplier),
+            ShopScreen(initialCategory: category, initialVendor: vendor),
       ),
     );
   }
 
   /// One "LABEL | value ›" line. The value is tappable: it opens the shop
-  /// filtered to exactly that category or supplier.
+  /// filtered to exactly that category or vendor.
   Widget _tag(
     BuildContext context, {
     required String label,
@@ -251,13 +251,13 @@ class _Category extends StatelessWidget {
           value: category,
           onTap: () => _openShop(context, category: category),
         ),
-        if (supplier.isNotEmpty) ...[
+        if (vendor.isNotEmpty) ...[
           const SizedBox(height: StoreTheme.spaceSm),
           _tag(
             context,
-            label: 'SUPPLIER',
-            value: supplier,
-            onTap: () => _openShop(context, supplier: supplier),
+            label: 'VENDOR',
+            value: vendor,
+            onTap: () => _openShop(context, vendor: vendor),
           ),
         ],
       ],
