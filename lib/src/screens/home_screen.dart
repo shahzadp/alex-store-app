@@ -153,15 +153,6 @@ class _Hero extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(catalog.store.name, style: theme.textTheme.displaySmall),
-          const SizedBox(height: 10),
-          // Only what is verifiable about the store. No invented founding
-          // year, sourcing story or location (MEMORY.md §3).
-          Text(
-            'Stoneware, linen and brass for an already-lived room. '
-            'Order over WhatsApp; delivery arranged with you.',
-            style:
-                theme.textTheme.bodyLarge?.copyWith(color: StoreTheme.inkBody),
-          ),
           const SizedBox(height: 20),
           Row(
             children: [
