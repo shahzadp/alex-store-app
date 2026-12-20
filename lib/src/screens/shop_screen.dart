@@ -207,7 +207,7 @@ class _Filters extends StatelessWidget {
         // No vendor in the catalog means no vendor row at all.
         if (vendors.isNotEmpty)
           _chipRow(selectedVendor, vendors, onVendor,
-              allLabel: 'All vendors'),
+              allLabel: 'All vendors', chipIcon: Icons.storefront_outlined),
       ],
     );
   }
@@ -217,6 +217,7 @@ class _Filters extends StatelessWidget {
     List<String> values,
     ValueChanged<String?> onChange, {
     required String allLabel,
+    IconData? chipIcon,
   }) {
     final all = [null, ...values];
     return SizedBox(
@@ -235,6 +236,7 @@ class _Filters extends StatelessWidget {
             child: _Chip(
               label: value ?? allLabel,
               selected: selectedValue == value,
+              icon: chipIcon,
               onTap: () => onChange(value),
             ),
           );
@@ -247,11 +249,17 @@ class _Filters extends StatelessWidget {
 /// A filter chip with a visible selected state and a real check affordance.
 class _Chip extends StatelessWidget {
   const _Chip(
-      {required this.label, required this.selected, required this.onTap});
+      {required this.label,
+      required this.selected,
+      required this.onTap,
+      this.icon});
 
   final String label;
   final bool selected;
   final VoidCallback onTap;
+
+  /// Leading marker, used to tell the vendor row apart from the category row.
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -280,6 +288,14 @@ class _Chip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (icon != null) ...[
+                Icon(
+                  icon,
+                  size: 13,
+                  color: selected ? StoreTheme.inkOnDark : StoreTheme.inkAccent,
+                ),
+                const SizedBox(width: StoreTheme.spaceXs + 1),
+              ],
               // A tick, so the selected state survives being seen out of the
               // corner of the eye and is not carried by colour alone.
               if (selected) ...[
