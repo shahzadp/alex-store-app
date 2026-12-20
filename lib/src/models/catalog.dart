@@ -216,12 +216,11 @@ class Product {
   ///
   /// [storeName] is interpolated the way the site does ("Hi Alex Store! ...").
   ///
-  /// [selectedOptions] is the set of chosen add-on keys. Every option is stated
-  /// either way — "Cold drink (500ml): yes" or "... : no" — so an unticked box
-  /// is an explicit answer rather than a silence, matching
+  /// [selectedOptions] is the set of chosen add-on keys. Only chosen options
+  /// are named - an untouched option is silence, matching
   /// `common.js:productLink`. A chosen option that carries a surcharge also
-  /// states it, "(+ Rs 100)", on that line rather than in the price above: the
-  /// price shown on the page never changes with a choice.
+  /// states it, "(+ Rs 100)", on that line; the buy button shows the running
+  /// total.
   ///
   /// Note what is NOT here: the long [details] copy. The site deliberately
   /// keeps this to a few lines — "only ask about the detail if there is any,
@@ -238,13 +237,10 @@ class Product {
     ];
     if (description.isNotEmpty) lines.add(description);
     for (final option in options) {
-      if (option.label.isEmpty) continue;
-      final chosen = selectedOptions.contains(option.key);
-      if (chosen && option.price.paisa > 0) {
-        lines.add('${option.named}: yes (+ ${option.price.formatted})');
-      } else {
-        lines.add('${option.named}: ${chosen ? 'yes' : 'no'}');
-      }
+      if (option.label.isEmpty || !selectedOptions.contains(option.key)) continue;
+      lines.add(option.price.paisa > 0
+          ? '${option.named}: yes (+ ${option.price.formatted})'
+          : '${option.named}: yes');
     }
     lines
       ..add('')

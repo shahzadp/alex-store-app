@@ -457,8 +457,17 @@ class _WhatsAppBar extends StatelessWidget {
 
   final Product product;
 
-  /// Chosen add-on keys. Stated in the message either way, matching the site.
+  /// Chosen add-on keys: named in the message and added to the button total.
   final Set<String> selected;
+
+  /// Base price plus every selected add-on's surcharge, as the button shows it.
+  String get _totalLabel {
+    var total = product.price;
+    for (final option in product.options) {
+      if (selected.contains(option.key)) total = total + option.price;
+    }
+    return total.formatted;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -491,7 +500,7 @@ class _WhatsAppBar extends StatelessWidget {
                         child: Text.rich(
                           whatsappButtonLabel(
                             'Order on ',
-                            after: ' — ${product.price.formatted}',
+                            after: ' — $_totalLabel',
                           ),
                         ),
                       )

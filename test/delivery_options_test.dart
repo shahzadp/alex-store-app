@@ -5,8 +5,9 @@
 //   1. The struck-through figure is the price with delivery added, and the main
 //      price never moves. A catalog that sets no `delivery_percent` renders
 //      exactly as it always did.
-//   2. Add-ons are a preference, not a price: they ride in the WhatsApp message
-//      and never touch the total.
+//   2. Add-ons are a preference with an optional surcharge: chosen ones are
+//      named in the WhatsApp message and added to the order button's total,
+//      while the price shown on the page never moves.
 //
 // The widgets are pumped inside a real CatalogScope fed a real CatalogService,
 // with only the HTTP transport replaced — the same seam `catalog_refresh_test`
@@ -205,8 +206,8 @@ void main() {
       ],
     });
 
-    test('a plain option is stated "no" when it is not chosen', () {
-      expect(plain.whatsappMessage('Alex Store'), contains('Cold drink: no'));
+    test('an unchosen option is left out of the message entirely', () {
+      expect(plain.whatsappMessage('Alex Store'), isNot(contains('Cold drink')));
     });
 
     test('a plain option is stated "yes" when it is chosen', () {
@@ -215,9 +216,10 @@ void main() {
       expect(message, contains('Cold drink: yes'));
     });
 
-    test('a sized option carries its size on the line', () {
-      expect(sized.whatsappMessage('Alex Store'),
-          contains('Cold drink (500ml): no'));
+    test('a sized option carries its size when chosen', () {
+      final message =
+          sized.whatsappMessage('Alex Store', selectedOptions: {'cold-drink'});
+      expect(message, contains('Cold drink (500ml): yes'));
     });
 
     test('a chosen option states its surcharge, not the page price', () {
@@ -344,10 +346,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(checkbox().value, isTrue);
 
-      // Ticking it does not move the price on the page; the Rs 100 is stated on
-      // the option and in the order message only.
+      // Ticking it adds the Rs 100 to the order button's total; the price on
+      // the page stays the base price.
       expect(visibleText(tester), contains('Rs 7,800'));
-      expect(visibleText(tester), isNot(contains('Rs 7,900')));
+      expect(visibleText(tester), contains('Rs 7,900'));
     });
 
     testWidgets('shows no add-on box when the product has no options',
