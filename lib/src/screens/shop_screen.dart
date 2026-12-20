@@ -18,7 +18,12 @@ import 'search_screen.dart';
 /// With eight products there is nothing a server could do better, and a filter
 /// that can fail is a filter that eventually will.
 class ShopScreen extends StatefulWidget {
-  const ShopScreen({super.key});
+  const ShopScreen({super.key, this.initialCategory, this.initialSupplier});
+
+  /// Set when opened from a product page tag, so the tap lands on the
+  /// already-filtered grid.
+  final String? initialCategory;
+  final String? initialSupplier;
 
   @override
   State<ShopScreen> createState() => _ShopScreenState();
@@ -35,7 +40,15 @@ const _sortLabels = <_Sort, String>{
 
 class _ShopScreenState extends State<ShopScreen> {
   String? _category;
+  String? _supplier;
   _Sort _sort = _Sort.featured;
+
+  @override
+  void initState() {
+    super.initState();
+    _category = widget.initialCategory;
+    _supplier = widget.initialSupplier;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -75,8 +88,11 @@ class _ShopScreenState extends State<ShopScreen> {
             children: [
               _Filters(
                 categories: catalog.categories.toList()..sort(),
+                suppliers: catalog.suppliers.toList()..sort(),
                 selected: _category,
+                selectedSupplier: _supplier,
                 onCategory: (c) => setState(() => _category = c),
+                onSupplier: (s) => setState(() => _supplier = s),
               ),
               // How many there are, and how many are shown. A filtered grid
               // with no count reads as a broken grid, not a filtered one.
@@ -94,10 +110,11 @@ class _ShopScreenState extends State<ShopScreen> {
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                         const Spacer(),
-                        if (_category != null) ...[
+                        if (_category != null || _supplier != null) ...[
                           TextButton(
                             onPressed: () => setState(() {
                               _category = null;
+                              _supplier = null;
                             }),
                             child: const Text('Clear filters'),
                           ),
@@ -122,6 +139,7 @@ class _ShopScreenState extends State<ShopScreen> {
                     ? _Empty(
                         onReset: () => setState(() {
                               _category = null;
+                              _supplier = null;
                             }))
                     : SingleChildScrollView(
                         child: ProductGrid(
@@ -145,6 +163,9 @@ class _ShopScreenState extends State<ShopScreen> {
     if (_category != null) {
       products = products.where((p) => p.category == _category).toList();
     }
+    if (_supplier != null) {
+      products = products.where((p) => p.supplier == _supplier).toList();
+    }
     return switch (_sort) {
       _Sort.featured => products,
       _Sort.priceAsc => [...products]
@@ -163,17 +184,41 @@ class _ShopScreenState extends State<ShopScreen> {
 class _Filters extends StatelessWidget {
   const _Filters({
     required this.categories,
+    required this.suppliers,
     required this.selected,
+    required this.selectedSupplier,
     required this.onCategory,
+    required this.onSupplier,
   });
 
   final List<String> categories;
+  final List<String> suppliers;
   final String? selected;
+  final String? selectedSupplier;
   final ValueChanged<String?> onCategory;
+  final ValueChanged<String?> onSupplier;
 
   @override
   Widget build(BuildContext context) {
-    final all = [null, ...categories];
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _chipRow(selected, categories, onCategory, allLabel: 'All'),
+        // No supplier in the catalog means no supplier row at all.
+        if (suppliers.isNotEmpty)
+          _chipRow(selectedSupplier, suppliers, onSupplier,
+              allLabel: 'All suppliers'),
+      ],
+    );
+  }
+
+  Widget _chipRow(
+    String? selectedValue,
+    List<String> values,
+    ValueChanged<String?> onChange, {
+    required String allLabel,
+  }) {
+    final all = [null, ...values];
     return SizedBox(
       height: 52,
       child: ListView.builder(
@@ -184,13 +229,13 @@ class _Filters extends StatelessWidget {
         ),
         itemCount: all.length,
         itemBuilder: (context, i) {
-          final c = all[i];
+          final value = all[i];
           return Padding(
             padding: EdgeInsets.only(left: i == 0 ? 0 : StoreTheme.spaceSm),
             child: _Chip(
-              label: c ?? 'All',
-              selected: selected == c,
-              onTap: () => onCategory(c),
+              label: value ?? allLabel,
+              selected: selectedValue == value,
+              onTap: () => onChange(value),
             ),
           );
         },

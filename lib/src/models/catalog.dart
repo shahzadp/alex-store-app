@@ -175,6 +175,7 @@ class Product {
     required this.slug,
     required this.name,
     required this.category,
+    this.supplier = '',
     required this.price,
     required this.inStock,
     required this.description,
@@ -189,6 +190,11 @@ class Product {
   final String slug;
   final String name;
   final String category;
+
+  /// Who supplies it, from `catalog.json`'s `supplier`. Empty means none, and
+  /// the product page then shows no supplier tag.
+  final String supplier;
+
   final Price price;
   final bool inStock;
   final String description;
@@ -255,6 +261,7 @@ class Product {
       category: (json['category'] as String?)?.trim().isNotEmpty == true
           ? (json['category'] as String).trim()
           : 'General',
+      supplier: (json['supplier'] as String?)?.trim() ?? '',
       price: Price.paisa(_asInt(json['price_cents'])),
       inStock: json['in_stock'] != false,
       description: (json['description'] as String?) ?? '',
@@ -394,6 +401,16 @@ class Catalog {
     final set = <String>{};
     for (final p in products) {
       if (p.category.isNotEmpty) set.add(p.category);
+    }
+    return set;
+  }
+
+  /// Distinct suppliers across the catalog. Empty when nothing has one, and
+  /// the shop then hides the supplier filter row entirely.
+  Set<String> get suppliers {
+    final set = <String>{};
+    for (final p in products) {
+      if (p.supplier.isNotEmpty) set.add(p.supplier);
     }
     return set;
   }

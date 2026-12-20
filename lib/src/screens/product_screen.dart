@@ -14,6 +14,7 @@ import '../theme.dart';
 import '../widgets/product_image.dart';
 import '../widgets/product_row.dart';
 import '../widgets/save_toggle.dart';
+import 'shop_screen.dart';
 
 /// One product.
 ///
@@ -123,7 +124,7 @@ class _ProductScreenState extends State<ProductScreen> {
               Text(product.name,
                   style: Theme.of(context).textTheme.headlineMedium),
               const SizedBox(height: StoreTheme.spaceSm),
-              _Category(category: product.category),
+              _Category(category: product.category, supplier: product.supplier),
               const SizedBox(height: StoreTheme.spaceMd),
               _PriceBlock(
                 product: product,
@@ -181,28 +182,84 @@ class _ProductScreenState extends State<ProductScreen> {
 }
 
 class _Category extends StatelessWidget {
-  const _Category({required this.category});
+  const _Category({required this.category, required this.supplier});
 
   final String category;
+  final String supplier;
 
-  @override
-  Widget build(BuildContext context) {
+  void _openShop(BuildContext context, {String? category, String? supplier}) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) =>
+            ShopScreen(initialCategory: category, initialSupplier: supplier),
+      ),
+    );
+  }
+
+  /// One "LABEL | value ›" line. The value is tappable: it opens the shop
+  /// filtered to exactly that category or supplier.
+  Widget _tag(
+    BuildContext context, {
+    required String label,
+    required String value,
+    required VoidCallback onTap,
+  }) {
     final theme = Theme.of(context);
     return Row(
       children: [
-        Text('CATEGORY', style: theme.textTheme.labelSmall),
+        Text(label, style: theme.textTheme.labelSmall),
         const SizedBox(width: StoreTheme.spaceMd),
         Container(width: 1, height: 11, color: StoreTheme.line),
         const SizedBox(width: StoreTheme.spaceMd),
         Flexible(
-          child: Text(
-            category,
-            style: theme.textTheme.bodySmall?.copyWith(
-              letterSpacing: 0,
-              color: StoreTheme.ink,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: StoreTheme.rSm,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      value,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        letterSpacing: 0,
+                        color: StoreTheme.ink,
+                        decoration: TextDecoration.underline,
+                      ),
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right, size: 14),
+                ],
+              ),
             ),
           ),
         ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _tag(
+          context,
+          label: 'CATEGORY',
+          value: category,
+          onTap: () => _openShop(context, category: category),
+        ),
+        if (supplier.isNotEmpty) ...[
+          const SizedBox(height: StoreTheme.spaceSm),
+          _tag(
+            context,
+            label: 'SUPPLIER',
+            value: supplier,
+            onTap: () => _openShop(context, supplier: supplier),
+          ),
+        ],
       ],
     );
   }
