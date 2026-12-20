@@ -35,7 +35,6 @@ const _sortLabels = <_Sort, String>{
 
 class _ShopScreenState extends State<ShopScreen> {
   String? _category;
-  bool _inStockOnly = false;
   _Sort _sort = _Sort.featured;
 
   @override
@@ -77,9 +76,7 @@ class _ShopScreenState extends State<ShopScreen> {
               _Filters(
                 categories: catalog.categories.toList()..sort(),
                 selected: _category,
-                inStockOnly: _inStockOnly,
                 onCategory: (c) => setState(() => _category = c),
-                onInStockOnly: (v) => setState(() => _inStockOnly = v),
               ),
               // How many there are, and how many are shown. A filtered grid
               // with no count reads as a broken grid, not a filtered one.
@@ -97,11 +94,10 @@ class _ShopScreenState extends State<ShopScreen> {
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                         const Spacer(),
-                        if (_category != null || _inStockOnly) ...[
+                        if (_category != null) ...[
                           TextButton(
                             onPressed: () => setState(() {
                               _category = null;
-                              _inStockOnly = false;
                             }),
                             child: const Text('Clear filters'),
                           ),
@@ -126,7 +122,6 @@ class _ShopScreenState extends State<ShopScreen> {
                     ? _Empty(
                         onReset: () => setState(() {
                               _category = null;
-                              _inStockOnly = false;
                             }))
                     : SingleChildScrollView(
                         child: ProductGrid(
@@ -150,9 +145,6 @@ class _ShopScreenState extends State<ShopScreen> {
     if (_category != null) {
       products = products.where((p) => p.category == _category).toList();
     }
-    if (_inStockOnly) {
-      products = products.where((p) => p.inStock).toList();
-    }
     return switch (_sort) {
       _Sort.featured => products,
       _Sort.priceAsc => [...products]
@@ -172,16 +164,12 @@ class _Filters extends StatelessWidget {
   const _Filters({
     required this.categories,
     required this.selected,
-    required this.inStockOnly,
     required this.onCategory,
-    required this.onInStockOnly,
   });
 
   final List<String> categories;
   final String? selected;
-  final bool inStockOnly;
   final ValueChanged<String?> onCategory;
-  final ValueChanged<bool> onInStockOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -194,19 +182,8 @@ class _Filters extends StatelessWidget {
           horizontal: StoreTheme.screenEdge,
           vertical: StoreTheme.spaceSm,
         ),
-        itemCount: all.length + 1,
+        itemCount: all.length,
         itemBuilder: (context, i) {
-          if (i == all.length) {
-            final last = i == 0;
-            return Padding(
-              padding: EdgeInsets.only(left: last ? 0 : StoreTheme.spaceSm),
-              child: _Chip(
-                label: 'In stock',
-                selected: inStockOnly,
-                onTap: () => onInStockOnly(!inStockOnly),
-              ),
-            );
-          }
           final c = all[i];
           return Padding(
             padding: EdgeInsets.only(left: i == 0 ? 0 : StoreTheme.spaceSm),
