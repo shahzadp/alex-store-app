@@ -187,6 +187,8 @@ class _Category extends StatelessWidget {
   final String category;
   final String vendor;
 
+  static const _pill = BorderRadius.all(Radius.circular(999));
+
   void _openShop(BuildContext context, {String? category, String? vendor}) {
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -196,42 +198,56 @@ class _Category extends StatelessWidget {
     );
   }
 
-  /// One "LABEL | value ›" line. The value is tappable: it opens the shop
-  /// filtered to exactly that category or vendor.
+  /// One "LABEL  [value ›]" row. Filled = category, outlined = vendor: the two
+  /// must never look alike at a glance.
   Widget _tag(
     BuildContext context, {
     required String label,
     required String value,
     required VoidCallback onTap,
+    required bool filled,
+    IconData? icon,
   }) {
     final theme = Theme.of(context);
+    final fg = filled ? StoreTheme.inkOnDark : StoreTheme.inkAccent;
     return Row(
       children: [
-        Text(label, style: theme.textTheme.labelSmall),
-        const SizedBox(width: StoreTheme.spaceMd),
-        Container(width: 1, height: 11, color: StoreTheme.line),
-        const SizedBox(width: StoreTheme.spaceMd),
+        SizedBox(
+          width: 74,
+          child: Text(label, style: theme.textTheme.labelSmall),
+        ),
         Flexible(
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: StoreTheme.rSm,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Flexible(
-                    child: Text(
-                      value,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        letterSpacing: 0,
-                        color: StoreTheme.ink,
-                        decoration: TextDecoration.underline,
+          child: Material(
+            color: filled ? StoreTheme.ink : StoreTheme.surface,
+            borderRadius: _pill,
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: _pill,
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(vertical: 6, horizontal: 10),
+                decoration: BoxDecoration(
+                  borderRadius: _pill,
+                  border: filled ? null : Border.all(color: StoreTheme.line),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (icon != null) ...[
+                      Icon(icon, size: 13, color: fg),
+                      const SizedBox(width: 5),
+                    ],
+                    Flexible(
+                      child: Text(
+                        value,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall
+                            ?.copyWith(letterSpacing: 0, color: fg),
                       ),
                     ),
-                  ),
-                  const Icon(Icons.chevron_right, size: 14),
-                ],
+                    Icon(Icons.chevron_right, size: 14, color: fg),
+                  ],
+                ),
               ),
             ),
           ),
@@ -249,6 +265,7 @@ class _Category extends StatelessWidget {
           context,
           label: 'CATEGORY',
           value: category,
+          filled: true,
           onTap: () => _openShop(context, category: category),
         ),
         if (vendor.isNotEmpty) ...[
@@ -257,6 +274,8 @@ class _Category extends StatelessWidget {
             context,
             label: 'VENDOR',
             value: vendor,
+            filled: false,
+            icon: Icons.storefront_outlined,
             onTap: () => _openShop(context, vendor: vendor),
           ),
         ],
