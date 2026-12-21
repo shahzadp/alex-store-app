@@ -21,7 +21,8 @@ class VendorScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final catalog = CatalogScope.of(context).state.catalog;
+    final service = CatalogScope.of(context);
+    final catalog = service.state.catalog;
     final profile = catalog?.vendorProfile(name);
     final products = catalog == null
         ? const <Product>[]
@@ -29,27 +30,33 @@ class VendorScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(name)),
-      body: ListView(
-        padding: EdgeInsets.fromLTRB(StoreTheme.screenEdge, StoreTheme.spaceMd,
-            StoreTheme.screenEdge, 120 + StoreTheme.bottomSafeInset(context)),
-        children: [
-          _TrustCard(name: name, profile: profile, productCount: products.length),
-          const SizedBox(height: StoreTheme.spaceXl),
-          Text('EVERYTHING FROM THIS SELLER',
-              style: Theme.of(context).textTheme.labelSmall),
-          const SizedBox(height: StoreTheme.spaceMd),
-          if (products.isEmpty)
-            Text('No products from this vendor yet.',
-                style: Theme.of(context).textTheme.bodyLarge)
-          else
-            ProductGrid(
-              products: products,
-              padding: EdgeInsets.zero,
-              onTap: (p) => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => ProductScreen(slug: p.slug)),
+      // Pull down to refresh, like Saved: the profile and its products both
+      // come from the catalog this reloads.
+      body: RefreshIndicator(
+        onRefresh: () => service.load(),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(StoreTheme.screenEdge, StoreTheme.spaceMd,
+              StoreTheme.screenEdge, 120 + StoreTheme.bottomSafeInset(context)),
+          children: [
+            _TrustCard(name: name, profile: profile, productCount: products.length),
+            const SizedBox(height: StoreTheme.spaceXl),
+            Text('EVERYTHING FROM THIS SELLER',
+                style: Theme.of(context).textTheme.labelSmall),
+            const SizedBox(height: StoreTheme.spaceMd),
+            if (products.isEmpty)
+              Text('No products from this vendor yet.',
+                  style: Theme.of(context).textTheme.bodyLarge)
+            else
+              ProductGrid(
+                products: products,
+                padding: EdgeInsets.zero,
+                onTap: (p) => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => ProductScreen(slug: p.slug)),
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
