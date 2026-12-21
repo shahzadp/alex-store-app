@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../catalog_scope.dart';
 import '../models/catalog.dart';
+import '../services/catalog_service.dart';
 import '../services/launcher.dart';
 import '../store_scope.dart';
 import '../theme.dart';
@@ -22,41 +23,49 @@ class VendorScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final service = CatalogScope.of(context);
-    final catalog = service.state.catalog;
-    final profile = catalog?.vendorProfile(name);
-    final products = catalog == null
-        ? const <Product>[]
-        : catalog.products.where((p) => p.vendor == name).toList();
 
     return Scaffold(
       appBar: AppBar(title: Text(name)),
-      // Pull down to refresh, like Saved: the profile and its products both
-      // come from the catalog this reloads.
-      body: RefreshIndicator(
-        onRefresh: () => service.load(),
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(StoreTheme.screenEdge, StoreTheme.spaceMd,
-              StoreTheme.screenEdge, 120 + StoreTheme.bottomSafeInset(context)),
-          children: [
-            _TrustCard(name: name, profile: profile, productCount: products.length),
-            const SizedBox(height: StoreTheme.spaceXl),
-            Text('EVERYTHING FROM THIS SELLER',
-                style: Theme.of(context).textTheme.labelSmall),
-            const SizedBox(height: StoreTheme.spaceMd),
-            if (products.isEmpty)
-              Text('No products from this vendor yet.',
-                  style: Theme.of(context).textTheme.bodyLarge)
-            else
-              ProductGrid(
-                products: products,
-                padding: EdgeInsets.zero,
-                onTap: (p) => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => ProductScreen(slug: p.slug)),
-                ),
-              ),
-          ],
-        ),
+      // Subscribed to the catalog stream, so a pull-to-refresh actually
+      // rebuilds this page - reading `service.state` once left it showing the
+      // old products until it was reopened from somewhere else.
+      body: StreamBuilder<CatalogState>(
+        stream: service.stream,
+        initialData: service.state,
+        builder: (context, snapshot) {
+          final catalog = (snapshot.data ?? CatalogState.empty).catalog;
+          final profile = catalog?.vendorProfile(name);
+          final products = catalog == null
+              ? const <Product>[]
+              : catalog.products.where((p) => p.vendor == name).toList();
+
+          return RefreshIndicator(
+            onRefresh: () => service.load(),
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.fromLTRB(StoreTheme.screenEdge,
+                  StoreTheme.spaceMd, StoreTheme.screenEdge, 120 + StoreTheme.bottomSafeInset(context)),
+              children: [
+                _TrustCard(name: name, profile: profile, productCount: products.length),
+                const SizedBox(height: StoreTheme.spaceXl),
+                Text('EVERYTHING FROM THIS SELLER',
+                    style: Theme.of(context).textTheme.labelSmall),
+                const SizedBox(height: StoreTheme.spaceMd),
+                if (products.isEmpty)
+                  Text('No products from this vendor yet.',
+                      style: Theme.of(context).textTheme.bodyLarge)
+                else
+                  ProductGrid(
+                    products: products,
+                    padding: EdgeInsets.zero,
+                    onTap: (p) => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => ProductScreen(slug: p.slug)),
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
