@@ -1,11 +1,11 @@
-/// Saved for later — the wishlist.
+/// Saved for later - the wishlist, plus the vendors you follow.
 ///
-/// Everything here is drawn from two local sources: the [SavedStore]'s slug
-/// list, and the catalog already in memory. A saved slug whose product is
-/// gone from the catalog simply does not render; a catalog that has not
-/// loaded yet shows the same grid the shop shows, so the shape is familiar.
-/// Saving again costs nothing: the toggle on every card writes through to
-/// the store, and this screen rebuilds from its stream.
+/// Everything here is drawn from local sources: the [SavedStore] and
+/// [SavedVendorStore] slug lists, and the catalog already in memory. A saved
+/// slug whose product is gone from the catalog simply does not render; a
+/// catalog that has not loaded yet shows the same grid the shop shows, so the
+/// shape is familiar. Saving again costs nothing: the toggles write through to
+/// the stores, and this screen rebuilds from their streams.
 library;
 
 import 'dart:async';
@@ -22,13 +22,17 @@ import '../widgets/skeleton.dart';
 import '../widgets/states.dart';
 import 'main_shell.dart';
 import 'product_screen.dart';
+import 'vendor_screen.dart';
 
 class SavedScreen extends StatelessWidget {
   const SavedScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final saved = StoreScope.of(context).saved;
+    final scope = StoreScope.of(context);
+    final saved = scope.saved;
+    final savedVendors = scope.savedVendors;
+    final service = CatalogScope.of(context);
 
     return Scaffold(
       appBar: AppBar(
@@ -38,59 +42,142 @@ class SavedScreen extends StatelessWidget {
           const SizedBox(width: StoreTheme.spaceSm),
         ],
       ),
-      body: StreamBuilder<List<String>>(
-        stream: saved.stream,
-        initialData: saved.state,
-        builder: (context, savedSnapshot) {
-          final service = CatalogScope.of(context);
-          return StreamBuilder<CatalogState>(
-            stream: service.stream,
-            initialData: service.state,
-            builder: (context, catalogSnapshot) {
-              final state = catalogSnapshot.data ?? CatalogState.empty;
-              final catalog = state.catalog;
+      // Pull down to refresh the catalog - the saved lists are local, but the
+      // products they point at come from the network.
+      body: RefreshIndicator(
+        onRefresh: () => service.load(),
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            SliverToBoxAdapter(child: _VendorsStrip(store: savedVendors)),
+            SliverToBoxAdapter(
+              child: StreamBuilder<List<String>>(
+                stream: saved.stream,
+                initialData: saved.state,
+                builder: (context, savedSnapshot) {
+                  return StreamBuilder<CatalogState>(
+                    stream: service.stream,
+                    initialData: service.state,
+                    builder: (context, catalogSnapshot) {
+                      final state = catalogSnapshot.data ?? CatalogState.empty;
+                      final catalog = state.catalog;
 
-              if (catalog == null) {
-                if (state.isLoading) return const SkeletonProductGrid(count: 2);
-                return StoreErrorState(
-                  message: state.error,
-                  onRetry: () => service.load(),
-                );
-              }
+                      if (catalog == null) {
+                        if (state.isLoading) {
+                          return const SkeletonProductGrid(count: 2);
+                        }
+                        return StoreErrorState(
+                          message: state.error,
+                          onRetry: () => service.load(),
+                        );
+                      }
 
-              final slugs = savedSnapshot.data ?? const <String>[];
-              final bySlug = {for (final p in catalog.products) p.slug: p};
-              final products = [
-                for (final slug in slugs)
-                  if (bySlug[slug] != null) bySlug[slug]!,
-              ];
+                      final slugs = savedSnapshot.data ?? const <String>[];
+                      final bySlug = {for (final p in catalog.products) p.slug: p};
+                      final products = [
+                        for (final slug in slugs)
+                          if (bySlug[slug] != null) bySlug[slug]!,
+                      ];
 
-              if (products.isEmpty) {
-                return StoreEmptyState(
-                  icon: Icons.favorite_border_rounded,
-                  title: 'Nothing saved yet',
-                  message: 'Tap the heart on any product — it will wait for '
-                      'you here, on this device.',
-                  actionLabel: 'Browse products',
-                  onAction: () {
-                    // Inside the shell, switch tabs; outside it, do nothing
-                    // rather than dead-end (the product grid is not a route).
-                    ShellSwitcher.maybeSwitchTo(context, ShellTab.shop);
-                  },
-                );
-              }
+                      if (products.isEmpty) {
+                        return StoreEmptyState(
+                          icon: Icons.favorite_border_rounded,
+                          title: 'Nothing saved yet',
+                          message: 'Tap the heart on any product — it will wait '
+                              'for you here, on this device.',
+                          actionLabel: 'Browse products',
+                          onAction: () {
+                            // Inside the shell, switch tabs; outside it, do
+                            // nothing rather than dead-end.
+                            ShellSwitcher.maybeSwitchTo(context, ShellTab.shop);
+                          },
+                        );
+                      }
 
-              return ProductGrid(
-                products: products,
-                onTap: (p) => Navigator.of(context).push(
-                  MaterialPageRoute(
-                      builder: (_) => ProductScreen(slug: p.slug)),
-                ),
-              );
-            },
-          );
-        },
+                      return ProductGrid(
+                        products: products,
+                        onTap: (p) => Navigator.of(context).push(
+                          MaterialPageRoute(
+                              builder: (_) => ProductScreen(slug: p.slug)),
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
       ),
+    );
+  }
+}
+
+/// Hearted vendors, above the saved products and deliberately unlike them: a
+/// wide row with the vendor's name in the display face, not a card.
+class _VendorsStrip extends StatelessWidget {
+  const _VendorsStrip({required this.store});
+
+  final SavedVendorStore store;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return StreamBuilder<List<String>>(
+      stream: store.stream,
+      initialData: store.state,
+      builder: (context, snapshot) {
+        final names = snapshot.data ?? const <String>[];
+        if (names.isEmpty) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('VENDORS YOU FOLLOW', style: theme.textTheme.labelSmall),
+              const SizedBox(height: 8),
+              for (final name in names)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Material(
+                    color: StoreTheme.surface,
+                    borderRadius: StoreTheme.rMd,
+                    child: InkWell(
+                      borderRadius: StoreTheme.rMd,
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                            builder: (_) => VendorScreen(name: name)),
+                      ),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 12),
+                        decoration: BoxDecoration(
+                          borderRadius: StoreTheme.rMd,
+                          border: Border.all(color: StoreTheme.line),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.storefront_outlined,
+                                size: 20, color: StoreTheme.inkAccent),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                name,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.titleMedium,
+                              ),
+                            ),
+                            const Icon(Icons.chevron_right, size: 18),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
