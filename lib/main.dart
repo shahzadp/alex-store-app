@@ -34,6 +34,7 @@ class _AlexStoreAppState extends State<AlexStoreApp> {
   late final CatalogService _service;
   late final SavedStore _saved;
   late final RecentStore _recent;
+  late final SavedVendorStore _savedVendors;
   final _navigatorKey = GlobalKey<NavigatorState>();
   late final DeepLinkService _deepLinks;
 
@@ -57,8 +58,10 @@ class _AlexStoreAppState extends State<AlexStoreApp> {
 
     _saved = SavedStore();
     _recent = RecentStore();
+    _savedVendors = SavedVendorStore();
     unawaited(_saved.load());
     unawaited(_recent.load());
+    unawaited(_savedVendors.load());
 
     _deepLinks = DeepLinkService();
     _deepLinks.onProduct = _openProductFromLink;
@@ -71,6 +74,7 @@ class _AlexStoreAppState extends State<AlexStoreApp> {
     _service.dispose();
     _saved.dispose();
     _recent.dispose();
+    _savedVendors.dispose();
     super.dispose();
   }
 
@@ -149,6 +153,7 @@ class _AlexStoreAppState extends State<AlexStoreApp> {
     return StoreScope(
       saved: _saved,
       recent: _recent,
+      savedVendors: _savedVendors,
       child: CatalogScope(
         service: _service,
         child: MaterialApp(

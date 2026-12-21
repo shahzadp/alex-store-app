@@ -15,11 +15,13 @@ class StoreScope extends InheritedWidget {
     super.key,
     required this.saved,
     required this.recent,
+    required this.savedVendors,
     required super.child,
   });
 
   final SavedStore saved;
   final RecentStore recent;
+  final SavedVendorStore savedVendors;
 
   static StoreScope of(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<StoreScope>();
@@ -37,5 +39,7 @@ class StoreScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(StoreScope oldWidget) =>
-      oldWidget.saved != saved || oldWidget.recent != recent;
+      oldWidget.saved != saved ||
+      oldWidget.recent != recent ||
+      oldWidget.savedVendors != savedVendors;
 }

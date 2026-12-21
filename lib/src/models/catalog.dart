@@ -364,6 +364,31 @@ class ProductCollection {
   }
 }
 
+/// A vendor's public profile: the trust card on their page. Optional - a
+/// product can name a vendor that has no profile yet.
+class VendorProfile {
+  const VendorProfile({
+    required this.name,
+    required this.description,
+    required this.imageUrl,
+    required this.whatsapp,
+  });
+
+  final String name;
+  final String description;
+  final String? imageUrl;
+  final String whatsapp;
+
+  factory VendorProfile.fromJson(Map<String, dynamic> json) {
+    return VendorProfile(
+      name: (json['name'] as String?)?.trim() ?? '',
+      description: (json['description'] as String?) ?? '',
+      imageUrl: _asStringOrNull(json['image_url']),
+      whatsapp: (json['whatsapp'] as String?)?.trim() ?? '',
+    );
+  }
+}
+
 /// The whole catalog, as fetched from the site.
 class Catalog {
   const Catalog({
@@ -371,6 +396,7 @@ class Catalog {
     required this.store,
     required this.products,
     required this.collections,
+    this.vendors = const [],
     required this.searchModel,
   });
 
@@ -378,6 +404,10 @@ class Catalog {
   final Store store;
   final List<Product> products;
   final List<ProductCollection> collections;
+
+  /// Vendor profiles, from the site's `vendors` table. Optional: a product
+  /// may name a vendor that has no profile yet.
+  final List<VendorProfile> vendors;
 
   /// The encoder these vectors belong to, from the site's `SEARCH_MODEL`.
   final String searchModel;
@@ -405,14 +435,22 @@ class Catalog {
     return set;
   }
 
-  /// Distinct vendors across the catalog. Empty when nothing has one, and
-  /// the shop then hides the vendor filter row entirely.
-  Set<String> get vendors {
+  /// Distinct vendor names across the catalog. Empty when nothing has one,
+  /// and the shop then hides the vendor row entirely.
+  Set<String> get vendorNames {
     final set = <String>{};
     for (final p in products) {
       if (p.vendor.isNotEmpty) set.add(p.vendor);
     }
     return set;
+  }
+
+  /// The saved profile for a vendor name, if one exists.
+  VendorProfile? vendorProfile(String name) {
+    for (final v in vendors) {
+      if (v.name.toLowerCase() == name.toLowerCase()) return v;
+    }
+    return null;
   }
 
   Product? bySlug(String slug) {
@@ -435,6 +473,10 @@ class Catalog {
       collections: ((json['collections'] as List?) ?? const [])
           .whereType<Map>()
           .map((m) => ProductCollection.fromJson(m.cast<String, dynamic>()))
+          .toList(growable: false),
+      vendors: ((json['vendors'] as List?) ?? const [])
+          .whereType<Map>()
+          .map((m) => VendorProfile.fromJson(m.cast<String, dynamic>()))
           .toList(growable: false),
       searchModel: (json['search_model'] as String?) ?? '',
     );

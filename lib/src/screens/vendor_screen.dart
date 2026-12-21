@@ -1,0 +1,179 @@
+import 'package:flutter/material.dart';
+
+import '../catalog_scope.dart';
+import '../models/catalog.dart';
+import '../services/launcher.dart';
+import '../store_scope.dart';
+import '../theme.dart';
+import '../widgets/product_card.dart';
+import 'product_screen.dart';
+
+/// One vendor's profile and everything they sell - the app's vendor.html.
+///
+/// The profile is optional: without a `vendors` row the page still works from
+/// the products that carry the name. The heart is per device
+/// ([StoreScope.savedVendors]) and puts this vendor's products first in the
+/// shop, for that shopper only.
+class VendorScreen extends StatelessWidget {
+  const VendorScreen({super.key, required this.name});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final catalog = CatalogScope.of(context).state.catalog;
+    final profile = catalog?.vendorProfile(name);
+    final products = catalog == null
+        ? const <Product>[]
+        : catalog.products.where((p) => p.vendor == name).toList();
+
+    return Scaffold(
+      appBar: AppBar(title: Text(name)),
+      body: ListView(
+        padding: EdgeInsets.fromLTRB(StoreTheme.screenEdge, StoreTheme.spaceMd,
+            StoreTheme.screenEdge, 120 + StoreTheme.bottomSafeInset(context)),
+        children: [
+          _TrustCard(name: name, profile: profile, productCount: products.length),
+          const SizedBox(height: StoreTheme.spaceXl),
+          Text('EVERYTHING FROM THIS SELLER',
+              style: Theme.of(context).textTheme.labelSmall),
+          const SizedBox(height: StoreTheme.spaceMd),
+          if (products.isEmpty)
+            Text('No products from this vendor yet.',
+                style: Theme.of(context).textTheme.bodyLarge)
+          else
+            ProductGrid(
+              products: products,
+              padding: EdgeInsets.zero,
+              onTap: (p) => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => ProductScreen(slug: p.slug)),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The trust card: who the vendor is before any product, mirroring the site.
+class _TrustCard extends StatelessWidget {
+  const _TrustCard({
+    required this.name,
+    required this.profile,
+    required this.productCount,
+  });
+
+  final String name;
+  final VendorProfile? profile;
+  final int productCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final profile = this.profile;
+    final imageUrl = profile?.imageUrl;
+
+    return Container(
+      padding: const EdgeInsets.all(StoreTheme.spaceLg),
+      decoration: BoxDecoration(
+        color: StoreTheme.surface,
+        border: Border.all(color: StoreTheme.line),
+        borderRadius: StoreTheme.rMd,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              ClipOval(
+                child: SizedBox(
+                  width: 64,
+                  height: 64,
+                  child: imageUrl == null
+                      ? _initial(theme)
+                      : Image.network(
+                          imageUrl,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => _initial(theme),
+                        ),
+                ),
+              ),
+              const SizedBox(width: StoreTheme.spaceMd),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(name, style: theme.textTheme.headlineSmall),
+                    const SizedBox(height: 2),
+                    Text(
+                      '$productCount ${productCount == 1 ? 'product' : 'products'}',
+                      style: theme.textTheme.labelSmall,
+                    ),
+                  ],
+                ),
+              ),
+              _VendorHeart(name: name),
+            ],
+          ),
+          if (profile != null && profile.description.isNotEmpty) ...[
+            const SizedBox(height: StoreTheme.spaceMd),
+            Text(profile.description, style: theme.textTheme.bodyLarge),
+          ],
+          if (profile != null && profile.whatsapp.isNotEmpty) ...[
+            const SizedBox(height: StoreTheme.spaceMd),
+            FilledButton.icon(
+              onPressed: () => openWhatsApp(
+                context: context,
+                number: profile.whatsapp,
+                message:
+                    'Assalam-o-Alaikum, I have a question about $name products.',
+              ),
+              icon: const Icon(Icons.chat_outlined, size: 18),
+              label: const Text('Contact vendor on WhatsApp'),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _initial(ThemeData theme) {
+    return Container(
+      color: StoreTheme.line,
+      alignment: Alignment.center,
+      child: Text(
+        name.isEmpty ? '?' : name[0].toUpperCase(),
+        style: theme.textTheme.headlineSmall?.copyWith(color: StoreTheme.inkAccent),
+      ),
+    );
+  }
+}
+
+/// The heart that keeps this vendor's products on top of the shop, per device.
+class _VendorHeart extends StatelessWidget {
+  const _VendorHeart({required this.name});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = StoreScope.maybeOf(context);
+    if (scope == null) return const SizedBox.shrink();
+    final store = scope.savedVendors;
+    return StreamBuilder<List<String>>(
+      stream: store.stream,
+      initialData: store.state,
+      builder: (context, snapshot) {
+        final saved = (snapshot.data ?? const []).contains(name);
+        return IconButton(
+          onPressed: () => store.toggle(name),
+          tooltip: saved ? 'Stop showing $name first' : 'Show $name products first',
+          icon: Icon(
+            saved ? Icons.favorite : Icons.favorite_border,
+            color: saved ? StoreTheme.accent : StoreTheme.inkMuted,
+          ),
+        );
+      },
+    );
+  }
+}

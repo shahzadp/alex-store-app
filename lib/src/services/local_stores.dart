@@ -129,3 +129,11 @@ class RecentStore extends JsonSlugList {
   @override
   String get fileName => 'recent.v1.json';
 }
+
+/// Hearted vendors. Their products sort first in the shop, per device.
+class SavedVendorStore extends JsonSlugList {
+  SavedVendorStore({super.directory});
+
+  @override
+  String get fileName => 'saved-vendors.v1.json';
+}

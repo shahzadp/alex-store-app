@@ -15,6 +15,7 @@ import '../widgets/product_image.dart';
 import '../widgets/product_row.dart';
 import '../widgets/save_toggle.dart';
 import 'shop_screen.dart';
+import 'vendor_screen.dart';
 
 /// One product.
 ///
@@ -190,12 +191,11 @@ class _Category extends StatelessWidget {
   static const _pill = BorderRadius.all(Radius.circular(999));
 
   void _openShop(BuildContext context, {String? category, String? vendor}) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) =>
-            ShopScreen(initialCategory: category, initialVendor: vendor),
-      ),
-    );
+    // A vendor has a profile page of its own; a category is just a filter.
+    final Widget screen = vendor != null
+        ? VendorScreen(name: vendor)
+        : ShopScreen(initialCategory: category);
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
   }
 
   /// One "LABEL  [value ›]" row. Filled = category, outlined = vendor: the two

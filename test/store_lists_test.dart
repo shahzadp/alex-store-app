@@ -217,6 +217,7 @@ void main() {
           home: StoreScope(
             saved: saved,
             recent: recent,
+            savedVendors: SavedVendorStore(),
             child: CatalogScope(service: catalog, child: const MainShell()),
           ),
         ));

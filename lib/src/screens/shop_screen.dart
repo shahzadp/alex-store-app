@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../catalog_scope.dart';
 import '../services/catalog_service.dart';
 import '../models/catalog.dart';
+import '../store_scope.dart';
 import '../theme.dart';
 import '../widgets/product_card.dart';
 import '../widgets/skeleton.dart';
@@ -11,6 +12,7 @@ import '../widgets/states.dart';
 import 'main_shell.dart';
 import 'product_screen.dart';
 import 'search_screen.dart';
+import 'vendor_screen.dart';
 
 /// Every product, filterable by category.
 ///
@@ -18,12 +20,11 @@ import 'search_screen.dart';
 /// With eight products there is nothing a server could do better, and a filter
 /// that can fail is a filter that eventually will.
 class ShopScreen extends StatefulWidget {
-  const ShopScreen({super.key, this.initialCategory, this.initialVendor});
+  const ShopScreen({super.key, this.initialCategory});
 
   /// Set when opened from a product page tag, so the tap lands on the
   /// already-filtered grid.
   final String? initialCategory;
-  final String? initialVendor;
 
   @override
   State<ShopScreen> createState() => _ShopScreenState();
@@ -40,24 +41,27 @@ const _sortLabels = <_Sort, String>{
 
 class _ShopScreenState extends State<ShopScreen> {
   String? _category;
-  String? _vendor;
   _Sort _sort = _Sort.featured;
 
   @override
   void initState() {
     super.initState();
     _category = widget.initialCategory;
-    _vendor = widget.initialVendor;
   }
 
   @override
   Widget build(BuildContext context) {
     final service = CatalogScope.of(context);
+    final vendorStore = StoreScope.maybeOf(context)?.savedVendors;
 
-    return StreamBuilder<CatalogState>(
-      stream: service.stream,
-      initialData: service.state,
-      builder: (context, snapshot) {
+    // The hearted-vendor order is per device, so it gets its own stream.
+    return StreamBuilder<List<String>>(
+      stream: vendorStore?.stream,
+      initialData: vendorStore?.state ?? const [],
+      builder: (context, vendorSnapshot) => StreamBuilder<CatalogState>(
+        stream: service.stream,
+        initialData: service.state,
+        builder: (context, snapshot) {
         final state = snapshot.data ?? CatalogState.empty;
         final catalog = state.catalog;
 
@@ -75,7 +79,8 @@ class _ShopScreenState extends State<ShopScreen> {
           );
         }
 
-        final products = _filter(catalog);
+        final products = _filter(
+            catalog, (vendorSnapshot.data ?? const []).toSet());
 
         return Scaffold(
           appBar: AppBar(
@@ -88,11 +93,12 @@ class _ShopScreenState extends State<ShopScreen> {
             children: [
               _Filters(
                 categories: catalog.categories.toList()..sort(),
-                vendors: catalog.vendors.toList()..sort(),
+                vendors: catalog.vendorNames.toList()..sort(),
                 selected: _category,
-                selectedVendor: _vendor,
                 onCategory: (c) => setState(() => _category = c),
-                onVendor: (s) => setState(() => _vendor = s),
+                onVendorTap: (name) => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => VendorScreen(name: name)),
+                ),
               ),
               // How many there are, and how many are shown. A filtered grid
               // with no count reads as a broken grid, not a filtered one.
@@ -110,11 +116,10 @@ class _ShopScreenState extends State<ShopScreen> {
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                         const Spacer(),
-                        if (_category != null || _vendor != null) ...[
+                        if (_category != null) ...[
                           TextButton(
                             onPressed: () => setState(() {
                               _category = null;
-                              _vendor = null;
                             }),
                             child: const Text('Clear filters'),
                           ),
@@ -139,7 +144,6 @@ class _ShopScreenState extends State<ShopScreen> {
                     ? _Empty(
                         onReset: () => setState(() {
                               _category = null;
-                              _vendor = null;
                             }))
                     : SingleChildScrollView(
                         child: ProductGrid(
@@ -154,19 +158,17 @@ class _ShopScreenState extends State<ShopScreen> {
             ],
           ),
         );
-      },
+        },
+      ),
     );
   }
 
-  List<Product> _filter(Catalog catalog) {
+  List<Product> _filter(Catalog catalog, Set<String> favouriteVendors) {
     var products = catalog.products;
     if (_category != null) {
       products = products.where((p) => p.category == _category).toList();
     }
-    if (_vendor != null) {
-      products = products.where((p) => p.vendor == _vendor).toList();
-    }
-    return switch (_sort) {
+    final sorted = switch (_sort) {
       _Sort.featured => products,
       _Sort.priceAsc => [...products]
         ..sort((a, b) => a.price.compareTo(b.price)),
@@ -175,6 +177,14 @@ class _ShopScreenState extends State<ShopScreen> {
       _Sort.name => [...products]
         ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase())),
     };
+
+    // Hearted vendors first, keeping catalog order inside each group. Only for
+    // the default order - an explicit price/name sort is the shopper's choice.
+    if (_sort != _Sort.featured || favouriteVendors.isEmpty) return sorted;
+    return [
+      ...sorted.where((p) => favouriteVendors.contains(p.vendor)),
+      ...sorted.where((p) => !favouriteVendors.contains(p.vendor)),
+    ];
   }
 }
 
@@ -186,17 +196,15 @@ class _Filters extends StatelessWidget {
     required this.categories,
     required this.vendors,
     required this.selected,
-    required this.selectedVendor,
     required this.onCategory,
-    required this.onVendor,
+    required this.onVendorTap,
   });
 
   final List<String> categories;
   final List<String> vendors;
   final String? selected;
-  final String? selectedVendor;
   final ValueChanged<String?> onCategory;
-  final ValueChanged<String?> onVendor;
+  final ValueChanged<String> onVendorTap;
 
   @override
   Widget build(BuildContext context) {
@@ -204,10 +212,8 @@ class _Filters extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         _chipRow(selected, categories, onCategory, allLabel: 'All'),
-        // No vendor in the catalog means no vendor row at all.
-        if (vendors.isNotEmpty)
-          _chipRow(selectedVendor, vendors, onVendor,
-              allLabel: 'All vendors', chipIcon: Icons.storefront_outlined),
+        // Vendor chips are doors to each vendor's page, not filters.
+        if (vendors.isNotEmpty) _vendorRow(),
       ],
     );
   }
@@ -217,7 +223,6 @@ class _Filters extends StatelessWidget {
     List<String> values,
     ValueChanged<String?> onChange, {
     required String allLabel,
-    IconData? chipIcon,
   }) {
     final all = [null, ...values];
     return SizedBox(
@@ -236,11 +241,35 @@ class _Filters extends StatelessWidget {
             child: _Chip(
               label: value ?? allLabel,
               selected: selectedValue == value,
-              icon: chipIcon,
               onTap: () => onChange(value),
             ),
           );
         },
+      ),
+    );
+  }
+
+  /// The vendor row: each chip opens that vendor's page, so there is no "All"
+  /// entry and nothing to select.
+  Widget _vendorRow() {
+    return SizedBox(
+      height: 52,
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(
+          horizontal: StoreTheme.screenEdge,
+          vertical: StoreTheme.spaceSm,
+        ),
+        itemCount: vendors.length,
+        itemBuilder: (context, i) => Padding(
+          padding: EdgeInsets.only(left: i == 0 ? 0 : StoreTheme.spaceSm),
+          child: _Chip(
+            label: vendors[i],
+            selected: false,
+            icon: Icons.storefront_outlined,
+            onTap: () => onVendorTap(vendors[i]),
+          ),
+        ),
       ),
     );
   }
