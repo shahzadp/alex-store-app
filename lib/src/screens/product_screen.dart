@@ -568,7 +568,7 @@ class _WhatsAppBar extends StatelessWidget {
                     ? FilledButton(
                         onPressed: () => openWhatsApp(
                           context: context,
-                          number: catalog?.store.whatsapp ?? '',
+                          number: catalog?.whatsappNumberFor(product) ?? '',
                           message: product.whatsappMessage(
                               catalog?.store.name ?? 'Alex Store',
                               selectedOptions: selected),

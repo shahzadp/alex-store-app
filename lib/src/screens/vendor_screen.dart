@@ -141,8 +141,7 @@ class _TrustCard extends StatelessWidget {
               onPressed: () => openWhatsApp(
                 context: context,
                 number: profile.whatsapp,
-                message:
-                    'Assalam-o-Alaikum, I have a question about $name products.',
+                message: profile.orderMessage,
               ),
               icon: const Icon(Icons.chat_outlined, size: 18),
               label: const Text('Contact vendor on WhatsApp'),

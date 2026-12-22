@@ -64,8 +64,7 @@ void main() {
       final url = whatsappLink(number: number, message: 'a\nb c');
       // %25 is the encoding of a literal '%'. Its presence means the message was
       // encoded twice.
-      expect(url.contains('%25'), isFalse,
-          reason: 'double-encoded: $url');
+      expect(url.contains('%25'), isFalse, reason: 'double-encoded: $url');
       expect(url, 'https://wa.me/923288304524?text=a%0Ab%20c');
     });
 
@@ -80,6 +79,116 @@ void main() {
       final message = "Hi Alex Store! I'd like to order:\n\n*Stoneware Mug*";
       expect(asWhatsAppShows(whatsappLink(number: number, message: message)),
           asWhatsAppShows(whatsappAppLink(number: number, message: message)));
+    });
+  });
+
+  group('vendor WhatsApp links match the site', () {
+    Product mughal() => Product.fromJson(<String, dynamic>{
+          'slug': 'chicken-shami-kabab-3',
+          'name': 'Chicken Shami Kabab',
+          'category': 'General',
+          'vendor': 'Mughal Pakwan',
+          'price_cents': 70000,
+          'in_stock': true,
+          'description': '12 pieces',
+          'details': '',
+          'specs': <String, String>{'Pieces': '12 pieces'},
+        });
+
+    Catalog catalogWith(
+      Product product, {
+      List<VendorProfile> vendors = const [],
+    }) =>
+        Catalog(
+          generatedAt: null,
+          store: Store.fromJson(<String, dynamic>{
+            'name': 'Alex Store',
+            'whatsapp': '923288304524',
+          }),
+          products: [product],
+          collections: const [],
+          vendors: vendors,
+          searchModel: '',
+        );
+
+    const mughalProfile = VendorProfile(
+      name: 'Mughal Pakwan',
+      description: 'Frozen Foods',
+      imageUrl: null,
+      whatsapp: '923707293980',
+    );
+
+    test('Mughal product message mirrors the shop\'s own order line', () {
+      final p = mughal();
+      expect(
+        p.whatsappMessage('Alex Store'),
+        'Assalam-o-Alaikum, I want to order Chicken Shami Kabab (12 pieces) - Rs 700',
+      );
+    });
+
+    test('Mughal product goes to its vendor number with that message', () {
+      final p = mughal();
+      final catalog = catalogWith(p, vendors: const [mughalProfile]);
+      final link = whatsappLink(
+        number: catalog.whatsappNumberFor(p),
+        message: p.whatsappMessage(catalog.store.name),
+      );
+      expect(link, startsWith('https://wa.me/923707293980?text='));
+      expect(
+        asWhatsAppShows(link),
+        'Assalam-o-Alaikum, I want to order Chicken Shami Kabab (12 pieces) - Rs 700',
+      );
+    });
+
+    test('vendor contact greeting names the vendor', () {
+      final link = whatsappLink(
+        number: mughalProfile.whatsapp,
+        message: mughalProfile.orderMessage,
+      );
+      expect(
+        link,
+        'https://wa.me/923707293980?text=Assalam-o-Alaikum%2C%20Mughal%20Pakwan%20se%20order%20karna%20hai.',
+      );
+    });
+
+    test('other vendors keep the existing order message and number routing',
+        () {
+      final p = Product.fromJson(<String, dynamic>{
+        'slug': 'zinger-burger',
+        'name': 'Zinger Burger',
+        'category': 'Burgers',
+        'vendor': 'Sikander Mughal',
+        'price_cents': 55000,
+        'in_stock': true,
+        'description': 'Chicken fillet burger.',
+        'details': '',
+        'specs': <String, String>{'Serves': '1'},
+      });
+      final catalog = catalogWith(p, vendors: const [
+        VendorProfile(
+          name: 'Sikander Mughal',
+          description: 'Founder & CEO of Alex Store',
+          imageUrl: null,
+          whatsapp: '923288304524',
+        ),
+      ]);
+      expect(catalog.whatsappNumberFor(p), '923288304524');
+      expect(p.whatsappMessage('Alex Store'),
+          contains("Hi Alex Store! I'd like to order:"));
+    });
+
+    test('vendor without a profile falls back to the store number', () {
+      final p = Product.fromJson(<String, dynamic>{
+        'slug': 'unknown',
+        'name': 'Unknown Product',
+        'category': 'General',
+        'vendor': 'Someone Else',
+        'price_cents': 10000,
+        'in_stock': true,
+        'description': '',
+        'details': '',
+      });
+      expect(catalogWith(p).whatsappNumberFor(p), '923288304524');
     });
   });
 

@@ -211,6 +211,30 @@ class Product {
   /// catalog is not fully indexed — see [Catalog.isSearchable].
   final Float32List? vector;
 
+  /// Pack size for the Mughal Pakwan order line: the site's `pieces` field,
+  /// carried by the imported products in `specs["Pieces"]`, falling back to
+  /// the description when a shop has no such spec.
+  String get packSize {
+    for (final entry in specs.entries) {
+      if (entry.key.trim().toLowerCase() == 'pieces' &&
+          entry.value.trim().isNotEmpty) {
+        return entry.value.trim();
+      }
+    }
+    return description.trim();
+  }
+
+  /// Plain rupee amount for the Mughal Pakwan order line: `700`, not
+  /// `Rs 700.00`, matching the source site's `p.price`.
+  String get _plainRupees {
+    final paisa = price.paisa;
+    if (paisa % 100 == 0) return '${paisa ~/ 100}';
+    return (paisa / 100)
+        .toStringAsFixed(2)
+        .replaceFirst(RegExp(r'0+$'), '')
+        .replaceFirst(RegExp(r'\.$'), '');
+  }
+
   /// The WhatsApp message, pre-written exactly as the site builds it in
   /// `common.js:productLink`, so the shopkeeper does not have to reconstruct
   /// what is being asked about.
@@ -228,11 +252,19 @@ class Product {
   /// states it, "(+ Rs 100)", on that line; the buy button shows the running
   /// total.
   ///
+  /// Mughal Pakwan products use their shop's own short order line (item,
+  /// pack size, rupee price) so WhatsApp opens with the same message as their
+  /// site, and the number is chosen by [Catalog.whatsappNumberFor].
+  ///
   /// Note what is NOT here: the long [details] copy. The site deliberately
   /// keeps this to a few lines — "only ask about the detail if there is any,
   /// and keep it to one extra line" — and an order message long enough to
   /// scroll is one the shopkeeper will not read.
-  String whatsappMessage(String storeName, {Set<String> selectedOptions = const {}}) {
+  String whatsappMessage(String storeName,
+      {Set<String> selectedOptions = const {}}) {
+    if (vendor.trim().toLowerCase() == 'mughal pakwan') {
+      return 'Assalam-o-Alaikum, I want to order $name ($packSize) - Rs $_plainRupees';
+    }
     final lines = <String>[
       "Hi $storeName! I'd like to order:",
       '',
@@ -243,7 +275,9 @@ class Product {
     ];
     if (description.isNotEmpty) lines.add(description);
     for (final option in options) {
-      if (option.label.isEmpty || !selectedOptions.contains(option.key)) continue;
+      if (option.label.isEmpty || !selectedOptions.contains(option.key)) {
+        continue;
+      }
       lines.add(option.price.paisa > 0
           ? '${option.named}: yes (+ ${option.price.formatted})'
           : '${option.named}: yes');
@@ -379,6 +413,12 @@ class VendorProfile {
   final String? imageUrl;
   final String whatsapp;
 
+  /// Greeting prefilled on the vendor page's contact button, matching the
+  /// site's `Store.vendorContactLink`: names the vendor so the shopkeeper
+  /// knows which shop the chat is about before reading anything.
+  String get orderMessage =>
+      'Assalam-o-Alaikum, ${name.trim()} se order karna hai.';
+
   factory VendorProfile.fromJson(Map<String, dynamic> json) {
     return VendorProfile(
       name: (json['name'] as String?)?.trim() ?? '',
@@ -451,6 +491,18 @@ class Catalog {
       if (v.name.toLowerCase() == name.toLowerCase()) return v;
     }
     return null;
+  }
+
+  /// The WhatsApp number a product's buy button should open.
+  ///
+  /// A vendor profile's number wins over the shop-wide number, matching
+  /// `common.js:productLink`; a product with no vendor, or whose vendor has
+  /// no profile/number, still goes to the store's own WhatsApp.
+  String whatsappNumberFor(Product product) {
+    final profile =
+        product.vendor.isEmpty ? null : vendorProfile(product.vendor);
+    final digits = (profile?.whatsapp ?? '').replaceAll(RegExp(r'[^0-9]'), '');
+    return digits.isNotEmpty ? digits : store.whatsapp;
   }
 
   Product? bySlug(String slug) {
