@@ -466,6 +466,23 @@ VendorLink? parseVendorLink(String? raw) {
   return VendorLink(url: value, platform: platform, handle: handle);
 }
 
+/// The check mark beside a vendor's name. Gold is the shop itself, blue is a
+/// trusted partner. Absent when the vendor carries no mark.
+enum VendorCheck { gold, blue }
+
+/// Reads the catalog's `verified` value, ignoring anything unrecognised so a
+/// typo in the data costs a badge, not the vendor page.
+VendorCheck? parseVendorCheck(String? raw) {
+  switch (raw?.trim().toLowerCase()) {
+    case 'gold':
+      return VendorCheck.gold;
+    case 'blue':
+      return VendorCheck.blue;
+    default:
+      return null;
+  }
+}
+
 /// A vendor's public profile: the trust card on their page. Optional - a
 /// product can name a vendor that has no profile yet.
 class VendorProfile {
@@ -475,6 +492,7 @@ class VendorProfile {
     required this.imageUrl,
     required this.whatsapp,
     this.linkUrl,
+    this.check,
   });
 
   final String name;
@@ -482,6 +500,9 @@ class VendorProfile {
   final String? imageUrl;
   final String whatsapp;
   final String? linkUrl;
+
+  /// The check mark shown beside the name, if the shop gave the vendor one.
+  final VendorCheck? check;
 
   /// The vendor's public profile link, prettified for the card.
   VendorLink? get link => parseVendorLink(linkUrl);
@@ -499,6 +520,7 @@ class VendorProfile {
       imageUrl: _asStringOrNull(json['image_url']),
       whatsapp: (json['whatsapp'] as String?)?.trim() ?? '',
       linkUrl: _asStringOrNull(json['link_url']),
+      check: parseVendorCheck(json['verified'] as String?),
     );
   }
 }

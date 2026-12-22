@@ -17,6 +17,39 @@ import '../widgets/save_toggle.dart';
 import 'shop_screen.dart';
 import 'vendor_screen.dart';
 
+/// The route into a product page.
+///
+/// Deliberately not `MaterialPageRoute`'s platform zoom: the product image is
+/// already flying on a Hero, and the page zoom underneath it made the flight
+/// read as two animations fighting. A short fade and a tiny lift let the
+/// shared image carry the motion, which is what makes it feel like one object
+/// growing rather than a new screen arriving.
+Route<void> productRoute(String slug) {
+  return PageRouteBuilder<void>(
+    settings: const RouteSettings(name: 'product'),
+    transitionDuration: const Duration(milliseconds: 380),
+    reverseTransitionDuration: const Duration(milliseconds: 300),
+    pageBuilder: (_, __, ___) => ProductScreen(slug: slug),
+    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
+      );
+      return FadeTransition(
+        opacity: curved,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, 0.012),
+            end: Offset.zero,
+          ).animate(curved),
+          child: child,
+        ),
+      );
+    },
+  );
+}
+
 /// One product.
 ///
 /// # Layout follows the site's product page
@@ -120,6 +153,10 @@ class _ProductScreenState extends State<ProductScreen> {
                 label: product.name,
                 aspectRatio: 1.25,
                 heroTag: 'product-image-${product.slug}',
+                // The Hero brought the photograph with it; fading it in again
+                // after the flight lands is exactly the second the shopper
+                // spends waiting for an image that is already on screen.
+                fadeInDuration: Duration.zero,
               ),
               const SizedBox(height: StoreTheme.spaceLg),
               Text(product.name,
@@ -668,9 +705,7 @@ class _RelatedProducts extends StatelessWidget {
         ProductRow(
           products: related,
           heroTagPrefix: 'related',
-          onTap: (p) => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => ProductScreen(slug: p.slug)),
-          ),
+          onTap: (p) => Navigator.of(context).push(productRoute(p.slug)),
         ),
       ],
     );

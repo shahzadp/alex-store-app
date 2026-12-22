@@ -97,8 +97,7 @@ class SavedScreen extends StatelessWidget {
                       return ProductGrid(
                         products: products,
                         onTap: (p) => Navigator.of(context).push(
-                          MaterialPageRoute(
-                              builder: (_) => ProductScreen(slug: p.slug)),
+                          productRoute(p.slug),
                         ),
                       );
                     },

@@ -203,9 +203,8 @@ class _SearchScreenState extends State<SearchScreen> {
             product.price.formatted,
             style: Theme.of(context).textTheme.titleSmall,
           ),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => ProductScreen(slug: product.slug)),
-          ),
+          onTap: () =>
+              Navigator.of(context).push(productRoute(product.slug)),
         );
       },
     );

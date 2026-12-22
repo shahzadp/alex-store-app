@@ -40,6 +40,11 @@ class StoreTheme {
   static const accent = Color(0xFF6B4B8F);
   static const error = Color(0xFF8C3B4A);
 
+  // Vendor check marks. Gold is the shop itself; blue is a trusted partner,
+  // the same two tiers the admin can set.
+  static const verifiedGold = Color(0xFFD4A017);
+  static const verifiedBlue = Color(0xFF1D9BF0);
+
   // Ink for use ON a dark surface. Different token, different contrast job:
   // `ink` on `surfaceDark` would be invisible.
   static const inkOnDark = Color(0xFFEEE8F4);

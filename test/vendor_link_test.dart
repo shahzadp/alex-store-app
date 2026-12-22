@@ -49,6 +49,19 @@ void main() {
     });
   });
 
+  test('a vendor check mark reads only the two known tiers', () {
+    expect(parseVendorCheck('gold'), VendorCheck.gold);
+    expect(parseVendorCheck('BLUE'), VendorCheck.blue);
+    expect(parseVendorCheck('green'), isNull);
+    expect(parseVendorCheck(null), isNull);
+
+    final profile = VendorProfile.fromJson(<String, dynamic>{
+      'name': 'Mughal Pakwan',
+      'verified': 'blue',
+    });
+    expect(profile.check, VendorCheck.blue);
+  });
+
   test('vendor order follows the catalog, not the alphabet', () {
     final catalog = Catalog.fromJson(<String, dynamic>{
       'store': {'name': 'Alex Store', 'whatsapp': '923288304524'},

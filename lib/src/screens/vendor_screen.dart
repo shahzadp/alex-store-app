@@ -8,6 +8,7 @@ import '../services/launcher.dart';
 import '../store_scope.dart';
 import '../theme.dart';
 import '../widgets/product_card.dart';
+import '../widgets/vendor_check_badge.dart';
 import 'product_screen.dart';
 
 /// One vendor's profile and everything they sell - the app's vendor.html.
@@ -59,9 +60,8 @@ class VendorScreen extends StatelessWidget {
                   ProductGrid(
                     products: products,
                     padding: EdgeInsets.zero,
-                    onTap: (p) => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => ProductScreen(slug: p.slug)),
-                    ),
+                    onTap: (p) =>
+                        Navigator.of(context).push(productRoute(p.slug)),
                   ),
               ],
             ),
@@ -128,7 +128,21 @@ class _TrustCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(name, style: theme.textTheme.headlineSmall),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(name,
+                              style: theme.textTheme.headlineSmall),
+                        ),
+                        if (profile?.check != null) ...[
+                          const SizedBox(width: 6),
+                          VendorCheckBadge(
+                            check: profile!.check!,
+                            size: 20,
+                          ),
+                        ],
+                      ],
+                    ),
                     const SizedBox(height: 2),
                     Text(
                       '$productCount ${productCount == 1 ? 'product' : 'products'}',

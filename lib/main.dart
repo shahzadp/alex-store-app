@@ -157,9 +157,7 @@ class _AlexStoreAppState extends State<AlexStoreApp> {
   }
 
   void _pushProduct(String slug) {
-    _navigatorKey.currentState?.push(MaterialPageRoute<void>(
-      builder: (_) => ProductScreen(slug: slug),
-    ));
+    _navigatorKey.currentState?.push(productRoute(slug));
   }
 
   @override

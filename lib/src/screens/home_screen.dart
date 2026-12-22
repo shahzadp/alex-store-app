@@ -13,6 +13,7 @@ import '../widgets/product_image.dart';
 import '../widgets/product_row.dart';
 import '../widgets/skeleton.dart';
 import '../widgets/states.dart';
+import '../widgets/vendor_check_badge.dart';
 import 'main_shell.dart';
 import 'product_screen.dart';
 import 'shop_screen.dart';
@@ -133,9 +134,7 @@ class _Body extends StatelessWidget {
   }
 
   static void _openProduct(BuildContext context, Product product) {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => ProductScreen(slug: product.slug)),
-    );
+    Navigator.of(context).push(productRoute(product.slug));
   }
 }
 
@@ -214,6 +213,7 @@ class _VendorAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final imageUrl = profile?.imageUrl;
+    final check = profile?.check;
 
     return Tooltip(
       message: name,
@@ -226,26 +226,45 @@ class _VendorAvatar extends StatelessWidget {
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => VendorScreen(name: name)),
           ),
-          child: Container(
+          child: SizedBox(
             width: 56,
             height: 56,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: StoreTheme.surface,
-              border: Border.all(color: StoreTheme.line),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: imageUrl == null || imageUrl.isEmpty
-                ? _initial(context)
-                : CachedNetworkImage(
-                    imageUrl: imageUrl,
-                    fit: BoxFit.cover,
-                    maxWidthDiskCache: 160,
-                    maxHeightDiskCache: 160,
-                    fadeInDuration: const Duration(milliseconds: 90),
-                    placeholder: (_, __) => _initial(context),
-                    errorWidget: (_, __, ___) => _initial(context),
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: StoreTheme.surface,
+                    border: Border.all(color: StoreTheme.line),
                   ),
+                  clipBehavior: Clip.antiAlias,
+                  child: imageUrl == null || imageUrl.isEmpty
+                      ? _initial(context)
+                      : CachedNetworkImage(
+                          imageUrl: imageUrl,
+                          fit: BoxFit.cover,
+                          maxWidthDiskCache: 160,
+                          maxHeightDiskCache: 160,
+                          fadeInDuration: const Duration(milliseconds: 90),
+                          placeholder: (_, __) => _initial(context),
+                          errorWidget: (_, __, ___) => _initial(context),
+                        ),
+                ),
+                if (check != null)
+                  Positioned(
+                    right: -2,
+                    bottom: -2,
+                    child: VendorCheckBadge(
+                      check: check,
+                      size: 18,
+                      ring: true,
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -449,8 +468,7 @@ class _RecentlyViewed extends StatelessWidget {
                   products: products,
                   heroTagPrefix: 'recent',
                   onTap: (p) => Navigator.of(context).push(
-                    MaterialPageRoute(
-                        builder: (_) => ProductScreen(slug: p.slug)),
+                    productRoute(p.slug),
                   ),
                 ),
               ],

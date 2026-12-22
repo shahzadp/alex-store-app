@@ -53,6 +53,11 @@ Color? parseTint(String value) {
   return n == null ? null : Color(n);
 }
 
+/// The curve of a shared image: quick take-off, long settle. A spring's shape
+/// without the visible overshoot, which on an image that grows to full width
+/// reads as a wobble rather than as momentum.
+const _heroCurve = Cubic(0.22, 1, 0.36, 1);
+
 class ProductImage extends StatelessWidget {
   const ProductImage({
     super.key,
@@ -63,6 +68,7 @@ class ProductImage extends StatelessWidget {
     this.aspectRatio = 1,
     this.borderRadius = StoreTheme.rMd,
     this.heroTag,
+    this.fadeInDuration = const Duration(milliseconds: 90),
   });
 
   final String? imageUrl;
@@ -71,6 +77,11 @@ class ProductImage extends StatelessWidget {
   final int seed;
   final double aspectRatio;
   final BorderRadius borderRadius;
+
+  /// How long a freshly fetched photograph takes to appear. The product page
+  /// passes zero: its image flew in on a Hero, so a second fade after landing
+  /// is the delay the shopper sees as lag.
+  final Duration fadeInDuration;
 
   /// When set, the image is shared with the one on the product card, so
   /// pushing the product screen flies the tile from the grid into place rather
@@ -83,7 +94,39 @@ class ProductImage extends StatelessWidget {
 
   Widget _frame(BuildContext context, Widget child) {
     if (heroTag == null) return child;
-    return Hero(tag: heroTag!, child: child);
+    return Hero(
+      tag: heroTag!,
+      curve: _heroCurve,
+      transitionOnUserGestures: true,
+      // The two ends are different shapes (a square tile, a 1.25 page image),
+      // so the default shuttle would carry the destination's layout through
+      // the flight and visibly stretch it. A plain cover-cropped image fills
+      // whatever rectangle the Hero is at, and the photograph never distorts.
+      flightShuttleBuilder: _flightShuttle,
+      child: child,
+    );
+  }
+
+  Widget _flightShuttle(
+    BuildContext flightContext,
+    Animation<double> animation,
+    HeroFlightDirection direction,
+    BuildContext fromContext,
+    BuildContext toContext,
+  ) {
+    final url = imageUrl;
+    return ClipRRect(
+      borderRadius: borderRadius,
+      child: url == null || url.isEmpty
+          ? ColoredBox(color: tintOrFallback(tint, seed))
+          : Image(
+              // The same provider and decode width as the card, so the flight
+              // reads from the in-memory image instead of starting a fetch.
+              image: CachedNetworkImageProvider(url, maxWidth: 640),
+              fit: BoxFit.cover,
+              gaplessPlayback: true,
+            ),
+    );
   }
 
   @override
@@ -109,8 +152,8 @@ class ProductImage extends StatelessWidget {
               errorWidget: (_, __, ___) => _placeholder(context),
               placeholder: (context, _) => _placeholder(context),
               // Cross-fade in rather than popping, so the layout is stable.
-              fadeInDuration: const Duration(milliseconds: 90),
-              placeholderFadeInDuration: const Duration(milliseconds: 120),
+              fadeInDuration: fadeInDuration,
+              placeholderFadeInDuration: fadeInDuration,
             ),
           ),
         ),
