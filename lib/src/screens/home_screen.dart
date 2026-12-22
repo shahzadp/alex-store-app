@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../catalog_scope.dart';
@@ -14,8 +15,8 @@ import '../widgets/skeleton.dart';
 import '../widgets/states.dart';
 import 'main_shell.dart';
 import 'product_screen.dart';
-import 'search_screen.dart';
 import 'shop_screen.dart';
+import 'vendor_screen.dart';
 
 /// The shop's front door.
 ///
@@ -143,9 +144,34 @@ class _Hero extends StatelessWidget {
 
   final Catalog catalog;
 
+  /// Vendors to show, profile first and then any name that only appears on a
+  /// product. A vendor without a profile still gets a tile (its initial), so
+  /// the row is never emptier than the shop itself.
+  static List<({String name, VendorProfile? profile})> _vendors(
+    Catalog catalog,
+  ) {
+    final entries = <({String name, VendorProfile? profile})>[];
+    final seen = <String>{};
+
+    void add(String name, VendorProfile? profile) {
+      final trimmed = name.trim();
+      if (trimmed.isEmpty || !seen.add(trimmed.toLowerCase())) return;
+      entries.add((name: trimmed, profile: profile));
+    }
+
+    for (final vendor in catalog.vendors) {
+      add(vendor.name, vendor);
+    }
+    for (final name in catalog.vendorNames) {
+      add(name, catalog.vendorProfile(name));
+    }
+    return entries;
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final vendors = _vendors(catalog);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 28, 20, 0),
@@ -153,40 +179,88 @@ class _Hero extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(catalog.store.name, style: theme.textTheme.displaySmall),
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: () {
-                    if (!ShellSwitcher.maybeSwitchTo(
-                        context, ShellTab.search)) {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const SearchScreen()),
-                      );
-                    }
-                  },
-                  icon: const Icon(Icons.search, size: 18),
-                  label: const Text('Search'),
+          if (vendors.isNotEmpty) ...[
+            const SizedBox(height: 18),
+            Text('SHOP BY VENDOR', style: theme.textTheme.labelSmall),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 58,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: vendors.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 14),
+                itemBuilder: (context, i) => _VendorAvatar(
+                  name: vendors[i].name,
+                  profile: vendors[i].profile,
                 ),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () {
-                    if (!ShellSwitcher.maybeSwitchTo(context, ShellTab.shop)) {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const ShopScreen()),
-                      );
-                    }
-                  },
-                  icon: const Icon(Icons.grid_view, size: 17),
-                  label: const Text('Browse'),
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ],
+      ),
+    );
+  }
+}
+
+/// One vendor's face at the top of the home page: a round photo (or initial),
+/// opened on tap. The name is not printed under it - a long press shows it, so
+/// a row of familiar faces stays a row and not a wall of text.
+class _VendorAvatar extends StatelessWidget {
+  const _VendorAvatar({required this.name, required this.profile});
+
+  final String name;
+  final VendorProfile? profile;
+
+  @override
+  Widget build(BuildContext context) {
+    final imageUrl = profile?.imageUrl;
+
+    return Tooltip(
+      message: name,
+      triggerMode: TooltipTriggerMode.longPress,
+      child: Semantics(
+        button: true,
+        label: name,
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => VendorScreen(name: name)),
+          ),
+          child: Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: StoreTheme.surface,
+              border: Border.all(color: StoreTheme.line),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: imageUrl == null || imageUrl.isEmpty
+                ? _initial(context)
+                : CachedNetworkImage(
+                    imageUrl: imageUrl,
+                    fit: BoxFit.cover,
+                    fadeInDuration: const Duration(milliseconds: 90),
+                    placeholder: (_, __) => _initial(context),
+                    errorWidget: (_, __, ___) => _initial(context),
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _initial(BuildContext context) {
+    return ColoredBox(
+      color: StoreTheme.line,
+      child: Center(
+        child: Text(
+          name.isEmpty ? '?' : name[0].toUpperCase(),
+          style: Theme.of(context)
+              .textTheme
+              .headlineSmall
+              ?.copyWith(color: StoreTheme.inkAccent),
+        ),
       ),
     );
   }

@@ -88,6 +88,7 @@ class _TrustCard extends StatelessWidget {
     final theme = Theme.of(context);
     final profile = this.profile;
     final imageUrl = profile?.imageUrl;
+    final link = profile?.link;
 
     return Container(
       padding: const EdgeInsets.all(StoreTheme.spaceLg),
@@ -135,6 +136,10 @@ class _TrustCard extends StatelessWidget {
             const SizedBox(height: StoreTheme.spaceMd),
             Text(profile.description, style: theme.textTheme.bodyLarge),
           ],
+          if (link != null) ...[
+            const SizedBox(height: StoreTheme.spaceMd),
+            _VendorSocialLink(link: link, vendorName: name),
+          ],
           if (profile != null && profile.whatsapp.isNotEmpty) ...[
             const SizedBox(height: StoreTheme.spaceMd),
             FilledButton.icon(
@@ -159,6 +164,95 @@ class _TrustCard extends StatelessWidget {
       child: Text(
         name.isEmpty ? '?' : name[0].toUpperCase(),
         style: theme.textTheme.headlineSmall?.copyWith(color: StoreTheme.inkAccent),
+      ),
+    );
+  }
+}
+
+/// The vendor's public profile link, as a compact pill: platform overline,
+/// handle beneath, and an external-link mark. Never the raw URL.
+class _VendorSocialLink extends StatelessWidget {
+  const _VendorSocialLink({required this.link, required this.vendorName});
+
+  final VendorLink link;
+  final String vendorName;
+
+  IconData _platformIcon() => switch (link.platform) {
+        'TikTok' => Icons.music_note_rounded,
+        'Instagram' => Icons.photo_camera_outlined,
+        'Facebook' => Icons.facebook_rounded,
+        'YouTube' => Icons.play_circle_outline_rounded,
+        'X' || 'Twitter' => Icons.alternate_email_rounded,
+        _ => Icons.link_rounded,
+      };
+
+  Future<void> _open(BuildContext context) async {
+    final opened = await launch(link.url);
+    if (opened || !context.mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text('Could not open ${link.platform}')),
+      );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+      button: true,
+      label: '$vendorName on ${link.platform}${link.handle.isEmpty ? '' : ' (${link.handle})'}',
+      child: Material(
+        color: StoreTheme.surface,
+        shape: const StadiumBorder(side: BorderSide(color: StoreTheme.line)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => _open(context),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(6, 6, 13, 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: const BoxDecoration(
+                    color: StoreTheme.ink,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    _platformIcon(),
+                    size: 17,
+                    color: StoreTheme.inkOnDark,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      link.platform.toUpperCase(),
+                      style: theme.textTheme.labelSmall
+                          ?.copyWith(fontSize: 10, height: 1.1),
+                    ),
+                    if (link.handle.isNotEmpty)
+                      Text(
+                        link.handle,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          height: 1.2,
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(width: 8),
+                const Icon(Icons.north_east_rounded,
+                    size: 16, color: StoreTheme.inkMuted),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

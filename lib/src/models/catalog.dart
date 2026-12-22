@@ -398,6 +398,74 @@ class ProductCollection {
   }
 }
 
+/// A vendor's public profile link, prettified for display. Mirrors
+/// `Store.vendorLinkMeta` on the site: known networks become a platform name
+/// and a handle, and the raw URL (tracking query included) never reaches the
+/// card.
+class VendorLink {
+  const VendorLink({
+    required this.url,
+    required this.platform,
+    required this.handle,
+  });
+
+  final String url;
+  final String platform;
+  final String handle;
+
+  String get label => handle.isNotEmpty ? handle : platform;
+}
+
+/// Parses a vendor's stored profile URL, or null when absent / not http(s).
+VendorLink? parseVendorLink(String? raw) {
+  final value = raw?.trim() ?? '';
+  if (value.isEmpty) return null;
+  final uri = Uri.tryParse(value);
+  if (uri == null ||
+      (uri.scheme != 'http' && uri.scheme != 'https') ||
+      uri.host.isEmpty) {
+    return null;
+  }
+
+  final host = uri.host.toLowerCase().replaceFirst(RegExp(r'^www\.'), '');
+  final segments = uri.pathSegments.where((s) => s.isNotEmpty).toList();
+  String atHandle(String value) {
+    final clean = value.replaceFirst(RegExp(r'^@+'), '').trim();
+    return clean.isEmpty ? '' : '@$clean';
+  }
+
+  String firstAtHandle() {
+    for (final segment in segments) {
+      if (segment.startsWith('@')) return atHandle(segment);
+    }
+    return '';
+  }
+
+  String platform;
+  var handle = '';
+  if (host == 'tiktok.com' || host.endsWith('.tiktok.com')) {
+    platform = 'TikTok';
+    handle = firstAtHandle();
+  } else if (host == 'instagram.com' || host.endsWith('.instagram.com')) {
+    platform = 'Instagram';
+    handle = atHandle(segments.isNotEmpty ? segments.first : '');
+  } else if (host == 'facebook.com' || host.endsWith('.facebook.com')) {
+    platform = 'Facebook';
+    final first = segments.isNotEmpty ? segments.first : '';
+    handle = first.isNotEmpty && first != 'profile.php' ? atHandle(first) : '';
+  } else if (host == 'youtube.com' || host.endsWith('.youtube.com')) {
+    platform = 'YouTube';
+    handle = firstAtHandle();
+  } else if (host == 'x.com' || host == 'twitter.com') {
+    platform = host == 'x.com' ? 'X' : 'Twitter';
+    handle = atHandle(segments.isNotEmpty ? segments.first : '');
+  } else {
+    platform = host[0].toUpperCase() + host.substring(1);
+  }
+
+  return VendorLink(url: value, platform: platform, handle: handle);
+}
+
 /// A vendor's public profile: the trust card on their page. Optional - a
 /// product can name a vendor that has no profile yet.
 class VendorProfile {
@@ -406,12 +474,17 @@ class VendorProfile {
     required this.description,
     required this.imageUrl,
     required this.whatsapp,
+    this.linkUrl,
   });
 
   final String name;
   final String description;
   final String? imageUrl;
   final String whatsapp;
+  final String? linkUrl;
+
+  /// The vendor's public profile link, prettified for the card.
+  VendorLink? get link => parseVendorLink(linkUrl);
 
   /// Greeting prefilled on the vendor page's contact button, matching the
   /// site's `Store.vendorContactLink`: names the vendor so the shopkeeper
@@ -425,6 +498,7 @@ class VendorProfile {
       description: (json['description'] as String?) ?? '',
       imageUrl: _asStringOrNull(json['image_url']),
       whatsapp: (json['whatsapp'] as String?)?.trim() ?? '',
+      linkUrl: _asStringOrNull(json['link_url']),
     );
   }
 }
