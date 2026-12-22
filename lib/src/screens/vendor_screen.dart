@@ -60,8 +60,10 @@ class VendorScreen extends StatelessWidget {
                   ProductGrid(
                     products: products,
                     padding: EdgeInsets.zero,
-                    onTap: (p) =>
-                        Navigator.of(context).push(productRoute(p.slug)),
+                    heroTagSuffix: '-vendor',
+                    onTap: (p) => Navigator.of(context).push(
+                      productRoute(p.slug, heroTagSuffix: '-vendor'),
+                    ),
                   ),
               ],
             ),
@@ -128,20 +130,27 @@ class _TrustCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(name,
-                              style: theme.textTheme.headlineSmall),
-                        ),
-                        if (profile?.check != null) ...[
-                          const SizedBox(width: 6),
-                          VendorCheckBadge(
-                            check: profile!.check!,
-                            size: 20,
-                          ),
+                    Text.rich(
+                      TextSpan(
+                        text: name,
+                        children: [
+                          if (profile?.check != null)
+                            WidgetSpan(
+                              // Inline with the text's middle, so the tick
+                              // sits on the name rather than floating beside
+                              // a Row that centres the whole line box.
+                              alignment: PlaceholderAlignment.middle,
+                              child: Padding(
+                                padding: const EdgeInsets.only(left: 6),
+                                child: VendorCheckBadge(
+                                  check: profile!.check!,
+                                  size: 18,
+                                ),
+                              ),
+                            ),
                         ],
-                      ],
+                      ),
+                      style: theme.textTheme.headlineSmall,
                     ),
                     const SizedBox(height: 2),
                     Text(

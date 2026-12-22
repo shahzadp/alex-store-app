@@ -148,8 +148,9 @@ class _ShopScreenState extends State<ShopScreen> {
                     : SingleChildScrollView(
                         child: ProductGrid(
                           products: products,
+                          heroTagSuffix: '-shop',
                           onTap: (p) => Navigator.of(context).push(
-                            productRoute(p.slug),
+                            productRoute(p.slug, heroTagSuffix: '-shop'),
                           ),
                         ),
                       ),

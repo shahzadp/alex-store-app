@@ -24,12 +24,13 @@ import 'vendor_screen.dart';
 /// read as two animations fighting. A short fade and a tiny lift let the
 /// shared image carry the motion, which is what makes it feel like one object
 /// growing rather than a new screen arriving.
-Route<void> productRoute(String slug) {
+Route<void> productRoute(String slug, {String heroTagSuffix = ''}) {
   return PageRouteBuilder<void>(
     settings: const RouteSettings(name: 'product'),
     transitionDuration: const Duration(milliseconds: 380),
     reverseTransitionDuration: const Duration(milliseconds: 300),
-    pageBuilder: (_, __, ___) => ProductScreen(slug: slug),
+    pageBuilder: (_, __, ___) =>
+        ProductScreen(slug: slug, heroTagSuffix: heroTagSuffix),
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
       final curved = CurvedAnimation(
         parent: animation,
@@ -68,9 +69,18 @@ Route<void> productRoute(String slug) {
 ///   * `specs` — the structured table, omitted entirely when empty rather
 ///     than rendered as an empty box.
 class ProductScreen extends StatefulWidget {
-  const ProductScreen({super.key, required this.slug});
+  const ProductScreen({
+    super.key,
+    required this.slug,
+    this.heroTagSuffix = '',
+  });
 
   final String slug;
+
+  /// Matches the Hero tag on the card that was tapped. The shell keeps several
+  /// grids mounted at once, so the bare tag is not unique and a return flight
+  /// could land in another tab.
+  final String heroTagSuffix;
 
   @override
   State<ProductScreen> createState() => _ProductScreenState();
@@ -152,7 +162,7 @@ class _ProductScreenState extends State<ProductScreen> {
                 tint: product.tint,
                 label: product.name,
                 aspectRatio: 1.25,
-                heroTag: 'product-image-${product.slug}',
+                heroTag: 'product-image-${product.slug}${widget.heroTagSuffix}',
                 // The Hero brought the photograph with it; fading it in again
                 // after the flight lands is exactly the second the shopper
                 // spends waiting for an image that is already on screen.
@@ -705,7 +715,8 @@ class _RelatedProducts extends StatelessWidget {
         ProductRow(
           products: related,
           heroTagPrefix: 'related',
-          onTap: (p) => Navigator.of(context).push(productRoute(p.slug)),
+          onTap: (p, heroTagSuffix) => Navigator.of(context)
+              .push(productRoute(p.slug, heroTagSuffix: heroTagSuffix)),
         ),
       ],
     );

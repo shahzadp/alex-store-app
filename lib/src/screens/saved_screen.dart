@@ -96,8 +96,9 @@ class SavedScreen extends StatelessWidget {
 
                       return ProductGrid(
                         products: products,
+                        heroTagSuffix: '-saved',
                         onTap: (p) => Navigator.of(context).push(
-                          productRoute(p.slug),
+                          productRoute(p.slug, heroTagSuffix: '-saved'),
                         ),
                       );
                     },

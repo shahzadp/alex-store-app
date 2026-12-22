@@ -103,7 +103,9 @@ class _Body extends StatelessWidget {
           SliverToBoxAdapter(
             child: ProductGrid(
               products: catalog.products,
-              onTap: (p) => _openProduct(context, p),
+              heroTagSuffix: '-home',
+              onTap: (p) =>
+                  _openProduct(context, p, heroTagSuffix: '-home'),
             ),
           ),
           SliverToBoxAdapter(
@@ -133,8 +135,14 @@ class _Body extends StatelessWidget {
     );
   }
 
-  static void _openProduct(BuildContext context, Product product) {
-    Navigator.of(context).push(productRoute(product.slug));
+  static void _openProduct(
+    BuildContext context,
+    Product product, {
+    String heroTagSuffix = '',
+  }) {
+    Navigator.of(context).push(
+      productRoute(product.slug, heroTagSuffix: heroTagSuffix),
+    );
   }
 }
 
@@ -467,8 +475,8 @@ class _RecentlyViewed extends StatelessWidget {
                 ProductRow(
                   products: products,
                   heroTagPrefix: 'recent',
-                  onTap: (p) => Navigator.of(context).push(
-                    productRoute(p.slug),
+                  onTap: (p, heroTagSuffix) => Navigator.of(context).push(
+                    productRoute(p.slug, heroTagSuffix: heroTagSuffix),
                   ),
                 ),
               ],

@@ -298,11 +298,18 @@ class ProductGrid extends StatelessWidget {
     required this.products,
     required this.onTap,
     this.padding = const EdgeInsets.symmetric(horizontal: 20),
+    this.heroTagSuffix = '',
   });
 
   final List<Product> products;
   final void Function(Product) onTap;
   final EdgeInsets padding;
+
+  /// Keeps this grid's image Heroes distinct from every other grid alive at
+  /// the same time. The shell keeps Home, Shop, Search and Saved mounted in an
+  /// IndexedStack, so the same product appears in several trees at once; with
+  /// bare tags a return flight can land in another tab's card.
+  final String heroTagSuffix;
 
   /// Two columns on a phone, three on a tablet, matching the site's grid.
   static int columnsFor(double width) {
@@ -357,6 +364,7 @@ class ProductGrid extends StatelessWidget {
           itemBuilder: (context, i) => ProductCard(
             product: products[i],
             seed: i,
+            heroTagSuffix: heroTagSuffix,
             onTap: () => onTap(products[i]),
           ),
         );

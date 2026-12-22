@@ -21,7 +21,11 @@ class ProductRow extends StatelessWidget {
   });
 
   final List<Product> products;
-  final void Function(Product) onTap;
+
+  /// The card's exact Hero suffix is handed back with the product, so the
+  /// route into the product page can carry the same tag and the image has
+  /// somewhere real to fly home to.
+  final void Function(Product product, String heroTagSuffix) onTap;
 
   /// Suffix for the card Hero tags, so rows never collide with the grid.
   final String heroTagPrefix;
@@ -45,7 +49,7 @@ class ProductRow extends StatelessWidget {
             product: products[i],
             seed: i,
             heroTagSuffix: '-$heroTagPrefix-$i',
-            onTap: () => onTap(products[i]),
+            onTap: () => onTap(products[i], '-$heroTagPrefix-$i'),
           ),
         ),
       ),
