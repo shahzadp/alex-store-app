@@ -49,6 +49,23 @@ void main() {
     });
   });
 
+  test('vendor order follows the catalog, not the alphabet', () {
+    final catalog = Catalog.fromJson(<String, dynamic>{
+      'store': {'name': 'Alex Store', 'whatsapp': '923288304524'},
+      'products': <dynamic>[],
+      'collections': <dynamic>[],
+      'vendors': [
+        {'name': 'Sikander Mughal'},
+        {'name': 'Mughal Pakwan'},
+      ],
+      'search_model': '',
+    });
+    expect(
+      catalog.vendors.map((v) => v.name),
+      ['Sikander Mughal', 'Mughal Pakwan'],
+    );
+  });
+
   test('VendorProfile reads link_url and keeps the contact greeting', () {
     final profile = VendorProfile.fromJson(<String, dynamic>{
       'name': 'Mughal Pakwan',

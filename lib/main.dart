@@ -121,6 +121,20 @@ class _AlexStoreAppState extends State<AlexStoreApp> {
             .catchError((_) {}),
       );
     }
+
+    // Vendor faces are small and are the first thing Home draws. Warming them
+    // at the same 160px the widgets decode means the row - and the vendor page
+    // it opens - paints from disk instead of racing the network.
+    for (final vendor in catalog.vendors) {
+      final url = vendor.imageUrl;
+      if (url == null || url.isEmpty) continue;
+      unawaited(
+        precacheImage(
+          CachedNetworkImageProvider(url, maxWidth: 160, maxHeight: 160),
+          context,
+        ).catchError((_) {}),
+      );
+    }
   }
 
   /// Open the product a website link pointed at.

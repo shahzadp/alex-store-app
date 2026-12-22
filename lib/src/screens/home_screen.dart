@@ -240,6 +240,8 @@ class _VendorAvatar extends StatelessWidget {
                 : CachedNetworkImage(
                     imageUrl: imageUrl,
                     fit: BoxFit.cover,
+                    maxWidthDiskCache: 160,
+                    maxHeightDiskCache: 160,
                     fadeInDuration: const Duration(milliseconds: 90),
                     placeholder: (_, __) => _initial(context),
                     errorWidget: (_, __, ___) => _initial(context),

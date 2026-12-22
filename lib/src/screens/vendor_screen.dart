@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../catalog_scope.dart';
@@ -106,12 +107,19 @@ class _TrustCard extends StatelessWidget {
                 child: SizedBox(
                   width: 64,
                   height: 64,
+                  // The disk cache, at the size this 64px circle actually
+                  // decodes - not a full-resolution photo re-fetched every
+                  // time the vendor page opens.
                   child: imageUrl == null
                       ? _initial(theme)
-                      : Image.network(
-                          imageUrl,
+                      : CachedNetworkImage(
+                          imageUrl: imageUrl,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => _initial(theme),
+                          maxWidthDiskCache: 160,
+                          maxHeightDiskCache: 160,
+                          fadeInDuration: const Duration(milliseconds: 90),
+                          placeholder: (_, __) => _initial(theme),
+                          errorWidget: (_, __, ___) => _initial(theme),
                         ),
                 ),
               ),
