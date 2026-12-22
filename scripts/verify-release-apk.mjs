@@ -747,6 +747,7 @@ function checkManifestHardening() {
   // future addition has to argue with it rather than just update a count.
   const EXPORTED_ALLOWED = new Map([
     ['io.github.shahzadp.alex_store.MainActivity', 'the launcher icon and the https app-link filter'],
+    ['io.github.shahzadp.alex_store.BootReceiver', 're-arms the daily promo after reboot; only the protected BOOT_COMPLETED broadcast can reach it'],
     ['androidx.profileinstaller.ProfileInstallReceiver', 'guarded by android.permission.DUMP (signature|privileged)'],
   ]);
 

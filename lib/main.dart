@@ -12,6 +12,7 @@ import 'src/screens/product_screen.dart';
 import 'src/services/catalog_service.dart';
 import 'src/services/deep_link_service.dart';
 import 'src/services/local_stores.dart';
+import 'src/services/promo_notifications.dart';
 import 'src/services/voucher_store.dart';
 import 'src/services/whatsapp.dart';
 import 'src/store_scope.dart';
@@ -66,6 +67,10 @@ class _AlexStoreAppState extends State<AlexStoreApp> {
     _deepLinks = DeepLinkService();
     _deepLinks.onProduct = _openProductFromLink;
     _deepLinks.start();
+
+    // One offer a day, rotating. Fire and forget: a notification that cannot
+    // be scheduled is never a reason to delay the storefront.
+    unawaited(PromoNotifications.init());
   }
 
   @override

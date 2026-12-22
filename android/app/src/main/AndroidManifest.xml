@@ -8,6 +8,12 @@
          here, in main, because the app fetches catalog.json on every launch. -->
     <uses-permission android:name="android.permission.INTERNET"/>
 
+    <!-- The daily offer. POST_NOTIFICATIONS is asked for at runtime on
+         Android 13+; RECEIVE_BOOT_COMPLETED lets BootReceiver re-arm the alarm
+         after a reboot, because pending intents do not survive one. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+
     <!-- Hardening, all of it enforced by the platform rather than by code:
            * allowBackup=false        the catalog cache and voucher state stay on
                                       this phone; nothing is uploaded by the OS
@@ -75,6 +81,22 @@
                 <data android:pathPrefix="/store"/>
             </intent-filter>
         </activity>
+        <!-- The daily offer alarm. PromoReceiver is only ever started by the
+             app's own PendingIntent, so it is not exported. BootReceiver has to
+             hear the system's protected BOOT_COMPLETED broadcast; nothing else
+             can send that action to it. -->
+        <receiver
+            android:name=".PromoReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".BootReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

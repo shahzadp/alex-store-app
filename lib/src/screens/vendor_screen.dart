@@ -144,7 +144,7 @@ class _TrustCard extends StatelessWidget {
                                 padding: const EdgeInsets.only(left: 6),
                                 child: VendorCheckBadge(
                                   check: profile!.check!,
-                                  size: 18,
+                                  size: 16,
                                 ),
                               ),
                             ),
