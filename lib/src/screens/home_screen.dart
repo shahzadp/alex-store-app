@@ -387,11 +387,14 @@ class _Footer extends StatelessWidget {
         children: [
           const Divider(),
           const SizedBox(height: 16),
-          // Filled, so it is the same purple as the hero's Search button. An
-          // outlined variant here read as a second kind of action, and the two
-          // side by side looked like one was important and one was not.
+          // Filled green: WhatsApp is the only purchase path, so it is the
+          // one action on the page that gets the brand's green.
           if (catalog != null)
             FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: StoreTheme.whatsapp,
+                foregroundColor: StoreTheme.whatsappOnAccent,
+              ),
               onPressed: () => openWhatsApp(
                 context: context,
                 number: catalog.store.whatsapp,

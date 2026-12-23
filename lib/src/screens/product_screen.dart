@@ -256,7 +256,8 @@ class _Category extends StatelessWidget {
     IconData? icon,
   }) {
     final theme = Theme.of(context);
-    final fg = filled ? StoreTheme.inkOnDark : StoreTheme.inkAccent;
+    // Filled is a light chip on the dark page, so its ink is the page black.
+    final fg = filled ? StoreTheme.bg : StoreTheme.inkAccent;
     return Row(
       children: [
         SizedBox(
@@ -613,6 +614,10 @@ class _WhatsAppBar extends StatelessWidget {
                 flex: 3,
                 child: product.inStock
                     ? FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: StoreTheme.whatsapp,
+                          foregroundColor: StoreTheme.whatsappOnAccent,
+                        ),
                         onPressed: () => openWhatsApp(
                           context: context,
                           number: catalog?.whatsappNumberFor(product) ?? '',

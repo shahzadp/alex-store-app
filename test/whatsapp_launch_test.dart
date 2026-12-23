@@ -65,7 +65,7 @@ class _FakeUrlLauncher extends UrlLauncherPlatform {
 
 /// The button, in a real tree, so the dialog can actually be shown.
 Widget _host(void Function(BuildContext) onPressed) => MaterialApp(
-      theme: StoreTheme.light(),
+      theme: StoreTheme.dark(),
       home: Scaffold(
         body: Builder(
           builder: (context) => Center(

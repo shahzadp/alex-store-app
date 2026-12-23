@@ -1,13 +1,13 @@
-// Guards the two theme defects that made the home screen wrong.
+// Guards the two theme defects that made the screens wrong.
 //
 // 1. UNSET COLOURS. `ThemeData.copyWith` replaces a TextStyle rather than
 //    merging it, so a style written as a bare `TextStyle(fontSize: 30)` throws
-//    away the colour. It then falls back to the ambient DefaultTextStyle,
-//    which rendered the hero heading in body-copy grey. Every style must name
-//    its colour explicitly, and this test fails if one ever stops doing so.
+//    away the colour. It then falls back to the ambient DefaultTextStyle.
+//    Every style must name its colour explicitly, and this test fails if one
+//    ever stops doing so.
 //
-// 2. CONTRAST. The store's whole palette is text on a coloured background, so
-//    a token that is legible in one place can be unreadable in another. This
+// 2. CONTRAST. The store's palette is text on a dark background now, so a
+//    token that is legible in one place can be unreadable in another. This
 //    checks the WCAG contrast of each ink against the surface it is used on.
 //
 // It reads the styles off a real pumped MaterialApp rather than off the
@@ -37,7 +37,7 @@ void main() {
   late TextTheme t;
 
   setUp(() {
-    t = StoreTheme.light().textTheme;
+    t = StoreTheme.dark().textTheme;
   });
 
   group('no text style is left without a colour', () {
@@ -75,25 +75,22 @@ void main() {
       expect(contrast(StoreTheme.inkMuted, StoreTheme.bg), greaterThanOrEqualTo(4.5));
     });
 
-    test('body and heading inks on a white card surface', () {
+    test('body and heading inks on a card surface', () {
       expect(contrast(StoreTheme.ink, StoreTheme.surface), greaterThanOrEqualTo(4.5));
       expect(contrast(StoreTheme.inkBody, StoreTheme.surface), greaterThanOrEqualTo(4.5));
       expect(contrast(StoreTheme.inkMuted, StoreTheme.surface), greaterThanOrEqualTo(4.5));
     });
 
-    test('ink on dark uses the on-dark token, not plain ink', () {
-      expect(contrast(StoreTheme.ink, StoreTheme.surfaceDark),
-          lessThan(2.0),
-          reason: 'if this ever passes, the announcement bar can use ink');
+    test('the on-dark token is the same light family', () {
       expect(contrast(StoreTheme.inkOnDark, StoreTheme.surfaceDark),
           greaterThanOrEqualTo(4.5));
     });
 
     test('the placeholder label is legible on the product tints', () {
       for (final tint in const [
-        Color(0xFFD9CCEA),
-        Color(0xFFCFC3E3),
-        Color(0xFFE3D6EE),
+        Color(0xFF1D1D1F),
+        Color(0xFF232326),
+        Color(0xFF2A2A2E),
       ]) {
         expect(
           contrast(StoreTheme.placeholderInk, tint),
@@ -103,8 +100,20 @@ void main() {
       }
     });
 
-    test('the WhatsApp green is legible on the light page', () {
+    test('the WhatsApp green is legible on the dark page', () {
       expect(contrast(StoreTheme.whatsapp, StoreTheme.bg), greaterThanOrEqualTo(4.5));
+    });
+
+    test('the WhatsApp word is legible inside its green button', () {
+      expect(
+        contrast(StoreTheme.whatsappOnAccent, StoreTheme.whatsapp),
+        greaterThanOrEqualTo(4.5),
+      );
+    });
+
+    test('white button labels are legible on the accent', () {
+      expect(contrast(StoreTheme.onAccent, StoreTheme.accent),
+          greaterThanOrEqualTo(4.5));
     });
 
     test('sold-out is muted but still readable', () {
@@ -113,28 +122,28 @@ void main() {
   });
 
   group('the palette matches the website', () {
-    test('tokens are the site values from styles.css', () {
-      // Pinned so the app cannot drift away from Store/styles.css unnoticed.
-      expect(StoreTheme.bg, const Color(0xFFEEE8F4));
-      expect(StoreTheme.surface, const Color(0xFFFBF8FD));
-      expect(StoreTheme.surfaceDark, const Color(0xFF2E2638));
-      expect(StoreTheme.ink, const Color(0xFF2E2638));
-      expect(StoreTheme.inkBody, const Color(0xFF4B3F5C));
-      expect(StoreTheme.inkMuted, const Color(0xFF5E5170));
-      expect(StoreTheme.accent, const Color(0xFF6B4B8F));
-      expect(StoreTheme.line, const Color(0xFFCFC4DD));
+    test('tokens are the dark storefront values', () {
+      // Pinned so the app cannot drift away from Store/home.css unnoticed.
+      expect(StoreTheme.bg, const Color(0xFF000000));
+      expect(StoreTheme.surface, const Color(0xFF161617));
+      expect(StoreTheme.surfaceDark, const Color(0xFF161617));
+      expect(StoreTheme.ink, const Color(0xFFF5F5F7));
+      expect(StoreTheme.inkBody, const Color(0xFFD1D1D6));
+      expect(StoreTheme.inkMuted, const Color(0xFFA1A1A6));
+      expect(StoreTheme.accent, const Color(0xFF0071E3));
+      expect(StoreTheme.line, const Color(0xFF3A3A3C));
+      expect(StoreTheme.whatsapp, const Color(0xFF25D366));
     });
 
-    test('the scaffold uses the page background, not white', () {
-      expect(StoreTheme.light().scaffoldBackgroundColor, StoreTheme.bg);
+    test('the scaffold uses the page background, not a card', () {
+      expect(StoreTheme.dark().scaffoldBackgroundColor, StoreTheme.bg);
     });
   });
 
   group('type weights follow the site', () {
-    // styles.css: `h1, h2 { font-weight: 600 }`. The store name is the app's
-    // <h1> and used to be w400, which read as body copy rather than a heading.
-    test('the store name is bold, like the website h1', () {
-      expect(StoreTheme.light().textTheme.displaySmall?.fontWeight,
+    // The storefront's big headings are 600, not hairline body copy.
+    test('the store name is bold', () {
+      expect(StoreTheme.dark().textTheme.displaySmall?.fontWeight,
           FontWeight.w600);
     });
   });
@@ -143,7 +152,7 @@ void main() {
     // The failure this guards against: the style declares a colour but the
     // widget paints something else, because a DefaultTextStyle upstream won.
     testWidgets('headings paint the ink, not a fallback', (tester) async {
-      final theme = StoreTheme.light();
+      final theme = StoreTheme.dark();
 
       for (final style in [theme.textTheme.displaySmall, theme.textTheme.titleSmall]) {
         await tester.pumpWidget(MaterialApp(

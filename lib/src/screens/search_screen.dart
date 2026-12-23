@@ -313,16 +313,16 @@ class _IndexWarning extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(20, 0, 20, 12),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF6E5),
-        border: Border.all(color: const Color(0xFFE8D9B0)),
-        borderRadius: BorderRadius.circular(3),
+        color: const Color(0xFF2A2113),
+        border: Border.all(color: const Color(0xFF6B5320)),
+        borderRadius: StoreTheme.rSm,
       ),
       child: Text(
         slugs.isEmpty
             ? 'Search is unavailable while the catalog is being reindexed.'
             : 'Search is unavailable: ${slugs.join(', ')} ${slugs.length == 1 ? 'has' : 'have'} no '
                 'search vector yet.',
-        style: const TextStyle(fontSize: 12.5, height: 1.4, color: Color(0xFF6B5320)),
+        style: const TextStyle(fontSize: 12.5, height: 1.4, color: Color(0xFFF2C94C)),
       ),
     );
   }

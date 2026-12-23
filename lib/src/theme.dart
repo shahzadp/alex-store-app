@@ -22,6 +22,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 class StoreTheme {
   const StoreTheme._();
@@ -29,53 +30,55 @@ class StoreTheme {
   // ── Surfaces and ink ─────────────────────────────────────────────────────
   // Verbatim from styles.css. These are the names that file uses, so the two
   // stay greppable against each other.
-  static const bg = Color(0xFFEEE8F4);
-  static const surfaceDark = Color(0xFF2E2638);
-  static const surface = Color(0xFFFBF8FD);
-  static const ink = Color(0xFF2E2638);
-  static const inkBody = Color(0xFF4B3F5C);
-  static const inkMuted = Color(0xFF5E5170);
-  static const inkAccent = Color(0xFF5B3C80);
-  static const line = Color(0xFFCFC4DD);
-  static const accent = Color(0xFF6B4B8F);
-  static const error = Color(0xFF8C3B4A);
+  // The storefront's dark palette: black page, graphite cards, off-white
+  // type, Alex blue for controls and WhatsApp green for the one purchase path.
+  static const bg = Color(0xFF000000);
+  static const surfaceDark = Color(0xFF161617);
+  static const surface = Color(0xFF161617);
+  static const ink = Color(0xFFF5F5F7);
+  static const inkBody = Color(0xFFD1D1D6);
+  static const inkMuted = Color(0xFFA1A1A6);
+  static const inkAccent = Color(0xFF2997FF);
+  static const line = Color(0xFF3A3A3C);
+  static const accent = Color(0xFF0071E3);
+
+  /// Text and icons on the accent. Pure white, because the near-white `ink`
+  /// falls just under 4.5:1 on this blue.
+  static const onAccent = Color(0xFFFFFFFF);
+
+  static const error = Color(0xFFFF6B6B);
 
   // Vendor check marks. Gold is the shop itself; blue is a trusted partner,
   // the same two tiers the admin can set.
   static const verifiedGold = Color(0xFFD4A017);
   static const verifiedBlue = Color(0xFF1D9BF0);
 
-  // Ink for use ON a dark surface. Different token, different contrast job:
-  // `ink` on `surfaceDark` would be invisible.
-  static const inkOnDark = Color(0xFFEEE8F4);
-  static const inkOnDarkMuted = Color(0xFFCFC4DD);
+  // Ink for use ON the dark surface: now the same light family as `ink`.
+  static const inkOnDark = Color(0xFFF5F5F7);
+  static const inkOnDarkMuted = Color(0xFFA1A1A6);
 
-  // WhatsApp. The site carries three greens because one is not legible on all
-  // three surfaces (styles.css:59-61); on light backgrounds the dark green is
-  // the only correct choice.
-  static const whatsapp = Color(0xFF0F6B36);
+  // WhatsApp green, legible on black and used for every WhatsApp action.
+  static const whatsapp = Color(0xFF25D366);
 
-  /// The word "WhatsApp" inside a purple `.btn-solid`. The dark green used on
-  /// the page reaches only 1.65:1 on the accent, so the site carries a lighter
-  /// green for this one surface. Measured at 4.54:1.
-  static const whatsappOnAccent = Color(0xFF5CEB8F);
+  /// The word "WhatsApp" inside a green `.btn-solid`, where the label is the
+  /// button's own dark ink rather than another green.
+  static const whatsappOnAccent = Color(0xFF04210F);
 
   /// Reserved for sold-out. Never a button colour.
-  static const soldOut = Color(0xFF8E8296);
+  static const soldOut = Color(0xFF8E8E93);
 
-  /// Placeholder label colour. Sits on the product tints, which are all light
-  /// purples, so it is body ink rather than pure dark.
-  static const placeholderInk = Color(0xFF4B3F5C);
+  /// Placeholder label colour on the dark product tints.
+  static const placeholderInk = Color(0xFFD1D1D6);
 
-  static ThemeData light() {
-    final base = ThemeData.light(useMaterial3: true);
+  static ThemeData dark() {
+    final base = ThemeData.dark(useMaterial3: true);
 
     return base.copyWith(
       colorScheme: base.colorScheme.copyWith(
         primary: accent,
-        onPrimary: surface,
+        onPrimary: onAccent,
         secondary: whatsapp,
-        onSecondary: surface,
+        onSecondary: bg,
         surface: surface,
         onSurface: ink,
         error: error,
@@ -87,16 +90,16 @@ class StoreTheme {
       // below replaces the styles anyway, so the only thing it buys is a
       // false sense that colours are handled. They are set explicitly instead.
       textTheme: base.textTheme.copyWith(
-        displaySmall: TextStyle(fontSize: 30, fontWeight: FontWeight.w600, height: 1.15, letterSpacing: -0.4, color: ink, fontFamily: 'Georgia'),
-        headlineMedium: TextStyle(fontSize: 24, fontWeight: FontWeight.w500, height: 1.2, letterSpacing: -0.3, color: ink, fontFamily: 'Georgia'),
-        headlineSmall: TextStyle(fontSize: 19, fontWeight: FontWeight.w500, height: 1.25, letterSpacing: -0.2, color: ink, fontFamily: 'Georgia'),
-        titleMedium: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, height: 1.3, color: ink, fontFamily: 'Georgia'),
-        titleSmall: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, height: 1.35, color: ink, fontFamily: 'Georgia'),
-        bodyLarge: TextStyle(fontSize: 15, height: 1.5, color: ink),
-        bodyMedium: TextStyle(fontSize: 14, height: 1.5, color: inkBody),
-        bodySmall: TextStyle(fontSize: 12.5, height: 1.45, color: inkMuted),
-        labelLarge: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, letterSpacing: 0.2, color: ink),
-        labelSmall: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 0.8, color: inkMuted),
+        displaySmall: const TextStyle(fontSize: 30, fontWeight: FontWeight.w600, height: 1.15, letterSpacing: -0.4, color: ink),
+        headlineMedium: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600, height: 1.2, letterSpacing: -0.3, color: ink),
+        headlineSmall: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600, height: 1.25, letterSpacing: -0.2, color: ink),
+        titleMedium: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, height: 1.3, color: ink),
+        titleSmall: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, height: 1.35, color: ink),
+        bodyLarge: const TextStyle(fontSize: 15, height: 1.5, color: ink),
+        bodyMedium: const TextStyle(fontSize: 14, height: 1.5, color: inkBody),
+        bodySmall: const TextStyle(fontSize: 12.5, height: 1.45, color: inkMuted),
+        labelLarge: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, letterSpacing: 0.2, color: ink),
+        labelSmall: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 0.8, color: inkMuted),
       ),
       appBarTheme: const AppBarTheme(
         backgroundColor: bg,
@@ -108,15 +111,16 @@ class StoreTheme {
         // flush, which reads as a static header rather than a sticky one.
         elevation: 0,
         scrolledUnderElevation: 2,
-        shadowColor: Color(0x1A2E2638),
+        shadowColor: Color(0x99000000),
         centerTitle: false,
+        systemOverlayStyle: SystemUiOverlayStyle.light,
         titleTextStyle: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: ink, letterSpacing: -0.2),
       ),
       dividerTheme: const DividerThemeData(color: line, thickness: 1, space: 1),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: accent,
-          foregroundColor: surface,
+          foregroundColor: onAccent,
           minimumSize: const Size.fromHeight(50),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
           textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
@@ -136,6 +140,15 @@ class StoreTheme {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
           textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
         ),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: surface,
+        indicatorColor: accent.withValues(alpha: 0.22),
+      ),
+      snackBarTheme: const SnackBarThemeData(
+        backgroundColor: surfaceDark,
+        contentTextStyle: TextStyle(color: ink),
+        actionTextColor: inkAccent,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -241,10 +254,10 @@ class StoreTheme {
   // noisy. Depth is reserved for things that genuinely float.
 
   static const shadowSm = <BoxShadow>[
-    BoxShadow(color: Color(0x0F2E2638), blurRadius: 8, offset: Offset(0, 2)),
+    BoxShadow(color: Color(0x66000000), blurRadius: 8, offset: Offset(0, 2)),
   ];
   static const shadowMd = <BoxShadow>[
-    BoxShadow(color: Color(0x142E2638), blurRadius: 20, offset: Offset(0, 6)),
+    BoxShadow(color: Color(0x99000000), blurRadius: 20, offset: Offset(0, 6)),
   ];
 
   // ── Motion ──────────────────────────────────────────────────────────────────

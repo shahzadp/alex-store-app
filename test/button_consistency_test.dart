@@ -10,7 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('the filled button is the site accent, not a leftover green', () {
-    final style = StoreTheme.light().filledButtonTheme.style!;
+    final style = StoreTheme.dark().filledButtonTheme.style!;
     expect(style.backgroundColor?.resolve(const {}), StoreTheme.accent);
     expect(style.backgroundColor?.resolve(const {}), isNot(StoreTheme.whatsapp));
   });
@@ -18,7 +18,7 @@ void main() {
   testWidgets('both buttons inherit the theme rather than overriding it',
       (tester) async {
     await tester.pumpWidget(MaterialApp(
-      theme: StoreTheme.light(),
+      theme: StoreTheme.dark(),
       home: Scaffold(
         body: Column(
           children: [

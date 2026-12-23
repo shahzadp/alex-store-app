@@ -293,7 +293,7 @@ class _Chip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? StoreTheme.ink : StoreTheme.surface,
+      color: selected ? StoreTheme.accent : StoreTheme.surface,
       borderRadius: StoreTheme.rSm,
       child: InkWell(
         borderRadius: StoreTheme.rSm,
@@ -310,7 +310,7 @@ class _Chip extends StatelessWidget {
           ),
           decoration: BoxDecoration(
             border: Border.all(
-              color: selected ? StoreTheme.ink : StoreTheme.line,
+              color: selected ? StoreTheme.accent : StoreTheme.line,
             ),
             borderRadius: StoreTheme.rSm,
           ),
@@ -321,14 +321,14 @@ class _Chip extends StatelessWidget {
                 Icon(
                   icon,
                   size: 13,
-                  color: selected ? StoreTheme.inkOnDark : StoreTheme.inkAccent,
+                  color: selected ? StoreTheme.onAccent : StoreTheme.inkAccent,
                 ),
                 const SizedBox(width: StoreTheme.spaceXs + 1),
               ],
               // A tick, so the selected state survives being seen out of the
               // corner of the eye and is not carried by colour alone.
               if (selected) ...[
-                const Icon(Icons.check, size: 14, color: StoreTheme.inkOnDark),
+                const Icon(Icons.check, size: 14, color: StoreTheme.onAccent),
                 const SizedBox(width: StoreTheme.spaceXs + 2),
               ],
               Text(
@@ -337,7 +337,7 @@ class _Chip extends StatelessWidget {
                   fontSize: 12.5,
                   fontWeight: FontWeight.w500,
                   letterSpacing: 0.1,
-                  color: selected ? StoreTheme.inkOnDark : StoreTheme.ink,
+                  color: selected ? StoreTheme.onAccent : StoreTheme.ink,
                 ),
               ),
             ],

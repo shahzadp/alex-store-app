@@ -53,7 +53,7 @@ void main() {
       final reserved = ProductGrid.cardHeightFor(cell);
 
       await tester.pumpWidget(MaterialApp(
-        theme: StoreTheme.light(),
+        theme: StoreTheme.dark(),
         home: Scaffold(
           body: Center(
             // Constrained to exactly what the grid would hand it.
@@ -88,7 +88,7 @@ void main() {
 
     for (final inStock in [true, false]) {
       await tester.pumpWidget(MaterialApp(
-        theme: StoreTheme.light(),
+        theme: StoreTheme.dark(),
         home: Scaffold(
           body: Center(
             child: SizedBox(

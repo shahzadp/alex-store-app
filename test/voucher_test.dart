@@ -51,7 +51,7 @@ void main() {
       required void Function(bool claimed) onClose,
     }) async {
       await tester.pumpWidget(MaterialApp(
-        theme: StoreTheme.light(),
+        theme: StoreTheme.dark(),
         home: Scaffold(
           body: VoucherPrompt(
             title: 'Free delivery over Rs 6,000',

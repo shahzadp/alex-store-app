@@ -49,7 +49,7 @@ void main() {
     });
 
     await tester.pumpWidget(MaterialApp(
-      theme: StoreTheme.light(),
+      theme: StoreTheme.dark(),
       home: Scaffold(
         body: Builder(
           builder: (context) => Center(

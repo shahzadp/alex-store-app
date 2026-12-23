@@ -28,7 +28,7 @@ import '../theme.dart';
 /// Three tints cycle through the catalog. They come from the data, not from
 /// here — this only supplies the fallback for a product with no tint at all.
 /// These are the site's `--tint-1/2/3` values (styles.css:31-33).
-const _fallbackTints = <Color>[Color(0xFFD9CCEA), Color(0xFFCFC3E3), Color(0xFFE3D6EE)];
+const _fallbackTints = <Color>[Color(0xFF1D1D1F), Color(0xFF232326), Color(0xFF2A2A2E)];
 
 Color tintOrFallback(String? tint, int seed) {
   if (tint != null && tint.isNotEmpty) {
@@ -177,7 +177,7 @@ class ProductImage extends StatelessWidget {
               end: Alignment.bottomRight,
               colors: [
                 tint,
-                Color.alphaBlend(const Color(0x1A2E2638), tint),
+                Color.alphaBlend(const Color(0x1AF5F5F7), tint),
               ],
             ),
           ),

@@ -77,10 +77,14 @@ void main() {
 
     testWidgets('every part of the label is legible on the button', (tester) async {
       await tester.pumpWidget(MaterialApp(
-        theme: StoreTheme.light(),
+        theme: StoreTheme.dark(),
         home: Scaffold(
           body: Center(
             child: FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: StoreTheme.whatsapp,
+                foregroundColor: StoreTheme.whatsappOnAccent,
+              ),
               onPressed: () {},
               child: Text.rich(
                 whatsappButtonLabel('Order on ', after: ' - Rs 7,800'),
@@ -108,10 +112,10 @@ void main() {
         expect(colour, isNotNull,
             reason: '"${span.text}" resolved to no colour at all');
         expect(
-          contrast(colour!, StoreTheme.accent),
+          contrast(colour!, StoreTheme.whatsapp),
           greaterThanOrEqualTo(4.5),
-          reason: '"${span.text}" is unreadable on the ${StoreTheme.accent} '
-              'button: ${contrast(colour, StoreTheme.accent).toStringAsFixed(2)}:1',
+          reason: '"${span.text}" is unreadable on the ${StoreTheme.whatsapp} '
+              'button: ${contrast(colour, StoreTheme.whatsapp).toStringAsFixed(2)}:1',
         );
         checked++;
       }
@@ -120,10 +124,14 @@ void main() {
 
     testWidgets('the footer label is legible too', (tester) async {
       await tester.pumpWidget(MaterialApp(
-        theme: StoreTheme.light(),
+        theme: StoreTheme.dark(),
         home: Scaffold(
           body: Center(
             child: FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: StoreTheme.whatsapp,
+                foregroundColor: StoreTheme.whatsappOnAccent,
+              ),
               onPressed: () {},
               child: Text.rich(whatsappButtonLabel('Message the shop on ')),
             ),
@@ -141,7 +149,7 @@ void main() {
       for (final span in _allSpans(paragraph.text)) {
         if (span is! TextSpan || (span.text?.isEmpty ?? true)) continue;
         final colour = span.style?.color ?? inherited;
-        expect(contrast(colour!, StoreTheme.accent), greaterThanOrEqualTo(4.5));
+        expect(contrast(colour!, StoreTheme.whatsapp), greaterThanOrEqualTo(4.5));
       }
     });
   });
@@ -152,7 +160,7 @@ void main() {
       late double read;
 
       await tester.pumpWidget(MaterialApp(
-        theme: StoreTheme.light(),
+        theme: StoreTheme.dark(),
         home: Builder(builder: (context) {
           read = StoreTheme.bottomSafeInset(context);
           // A Scaffold WITH a bottomNavigationBar is the case that matters: it
@@ -172,7 +180,7 @@ void main() {
       testWidgets('the product grid clears a $name bar', (tester) async {
         setNavInset(tester, inset);
         await tester.pumpWidget(MaterialApp(
-          theme: StoreTheme.light(),
+          theme: StoreTheme.dark(),
           home: Scaffold(
             body: SingleChildScrollView(
               child: ProductGrid(products: [aProduct(), aProduct()], onTap: (_) {}),

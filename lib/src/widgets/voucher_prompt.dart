@@ -95,7 +95,7 @@ class _VoucherPromptState extends State<VoucherPrompt>
           Positioned.fill(
             child: GestureDetector(
               onTap: _dismiss,
-              child: const ColoredBox(color: Color(0x8C2E2638)),
+              child: const ColoredBox(color: Color(0xB3000000)),
             ),
           ),
           Center(
@@ -244,10 +244,10 @@ class _Piece {
 const _pieceColors = <Color>[
   StoreTheme.accent,
   Color(0xFF25D366),
-  Color(0xFFD9CCEA),
-  Color(0xFFE3D6EE),
-  Color(0xFFCFC3E3),
-  Color(0xFFF2C94C),
+  Color(0xFFD4A017),
+  Color(0xFF2997FF),
+  Color(0xFFF5F5F7),
+  Color(0xFFA1A1A6),
 ];
 
 /// Seeded so a burst looks the same every time it is drawn, which keeps the

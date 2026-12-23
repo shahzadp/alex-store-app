@@ -213,7 +213,7 @@ void main() {
       // where real I/O completes. The other groups cover the on-disk shapes.
       await tester.runAsync(() async {
         await tester.pumpWidget(MaterialApp(
-          theme: StoreTheme.light(),
+          theme: StoreTheme.dark(),
           home: StoreScope(
             saved: saved,
             recent: recent,

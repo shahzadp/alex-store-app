@@ -116,7 +116,7 @@ void main() {
     await tester.pumpWidget(CatalogScope(
       service: service,
       child: MaterialApp(
-        theme: StoreTheme.light(),
+        theme: StoreTheme.dark(),
         home: const ProductScreen(slug: 'stoneware-mug'),
       ),
     ));

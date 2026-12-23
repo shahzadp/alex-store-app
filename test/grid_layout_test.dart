@@ -54,7 +54,7 @@ void main() {
         addTearDown(tester.view.reset);
 
         await tester.pumpWidget(MaterialApp(
-          theme: StoreTheme.light(),
+          theme: StoreTheme.dark(),
           home: Scaffold(
             body: SingleChildScrollView(
               child: ProductGrid(
@@ -87,7 +87,7 @@ void main() {
         final predicted = ProductGrid.cardHeightFor(cellWidth);
 
         await tester.pumpWidget(MaterialApp(
-          theme: StoreTheme.light(),
+          theme: StoreTheme.dark(),
           home: Scaffold(
             body: Center(
               child: SizedBox(

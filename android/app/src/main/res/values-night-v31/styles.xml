@@ -4,15 +4,13 @@
       The dark-mode, API 31+ case, and the reason it is a separate file: night
       mode outranks platform version when Android picks a resource, so a device
       in dark mode on Android 12 or later would otherwise take LaunchTheme from
-      values-night/ and lose the system-splash attributes entirely.
+      values-night/ and lose the system-splash attributes.
 
-      Identical to values-v31/styles.xml, and deliberately so — the launch
-      backdrop is a light gradient in both cases and the monogram is the same
-      in both cases. See that file for what each attribute is for.
+      Identical to values-v31/styles.xml: the backdrop is dark in both cases.
     -->
-    <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
+    <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
         <item name="android:windowBackground">@drawable/launch_background</item>
-        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowSplashScreenBackground">@color/splash_top</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
     </style>

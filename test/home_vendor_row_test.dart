@@ -92,7 +92,7 @@ Future<void> _pumpHome(WidgetTester tester, CatalogService service) async {
   await tester.pumpWidget(CatalogScope(
     service: service,
     child: MaterialApp(
-      theme: StoreTheme.light(),
+      theme: StoreTheme.dark(),
       home: const HomeScreen(),
     ),
   ));

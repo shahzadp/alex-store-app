@@ -174,6 +174,10 @@ class _TrustCard extends StatelessWidget {
           if (profile != null && profile.whatsapp.isNotEmpty) ...[
             const SizedBox(height: StoreTheme.spaceMd),
             FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: StoreTheme.whatsapp,
+                foregroundColor: StoreTheme.whatsappOnAccent,
+              ),
               onPressed: () => openWhatsApp(
                 context: context,
                 number: profile.whatsapp,
@@ -247,14 +251,15 @@ class _VendorSocialLink extends StatelessWidget {
                 Container(
                   width: 34,
                   height: 34,
-                  decoration: const BoxDecoration(
-                    color: StoreTheme.ink,
+                  decoration: BoxDecoration(
+                    color: StoreTheme.bg,
                     shape: BoxShape.circle,
+                    border: Border.all(color: StoreTheme.line),
                   ),
                   child: Icon(
                     _platformIcon(),
                     size: 17,
-                    color: StoreTheme.inkOnDark,
+                    color: StoreTheme.ink,
                   ),
                 ),
                 const SizedBox(width: 10),

@@ -176,7 +176,7 @@ class _AlexStoreAppState extends State<AlexStoreApp> {
         child: MaterialApp(
           title: 'Alex Store',
           debugShowCheckedModeBanner: false,
-          theme: StoreTheme.light(),
+          theme: StoreTheme.dark(),
           navigatorKey: _navigatorKey,
           home: const MainShell(),
           // The launch video used to sit ON TOP of the app via this overlay

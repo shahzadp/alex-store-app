@@ -2,19 +2,17 @@
 <!--
   The launch backdrop.
 
-  These are the three stops of the launch gradient, taken from
-  Remotion/src/compositions/AlexStore/AlexStore.tsx:
+  Three stops of a dark gradient that hands off to the storefront's black
+  design: near-black at the top, graphite at the bottom. The same values are
+  used by launch_background (the pre-Android-12 window) and by the Android 12
+  system splash, which paints splash_top behind the launcher foreground.
 
-      radial-gradient(1200px 1600px at 50% 40%,
-                      #f5f3ff 0%, #fdf2f8 45%, #ecfeff 100%)
-
-  The Android window is shown for the first few hundred milliseconds of a cold
-  start, before Flutter has drawn anything. It is a deliberate surface rather
-  than a white flash (or, in dark mode, a black one) — and the Android 12
-  system splash paints the same top stop over it.
+  The previous stops were a light lavender-to-cyan gradient from the old light
+  theme. The launcher mark is white, so on that backdrop the A disappeared and
+  only the ring and the green arrow remained.
 -->
 <resources>
-    <color name="splash_top">#F5F3FF</color>
-    <color name="splash_mid">#FDF2F8</color>
-    <color name="splash_bottom">#ECFEFF</color>
+    <color name="splash_top">#000000</color>
+    <color name="splash_mid">#0A0A0B</color>
+    <color name="splash_bottom">#161617</color>
 </resources>

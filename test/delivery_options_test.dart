@@ -267,7 +267,7 @@ void main() {
       await tester.pumpWidget(CatalogScope(
         service: service,
         child: MaterialApp(
-          theme: StoreTheme.light(),
+          theme: StoreTheme.dark(),
           home: Scaffold(
             body: Center(
               child: SizedBox(
@@ -294,7 +294,7 @@ void main() {
       await tester.pumpWidget(CatalogScope(
         service: service,
         child: MaterialApp(
-          theme: StoreTheme.light(),
+          theme: StoreTheme.dark(),
           home: Scaffold(
             body: Center(
               child: SizedBox(
@@ -329,7 +329,7 @@ void main() {
       await tester.pumpWidget(CatalogScope(
         service: service,
         child: MaterialApp(
-          theme: StoreTheme.light(),
+          theme: StoreTheme.dark(),
           home: const ProductScreen(slug: 'stoneware-mug'),
         ),
       ));
@@ -360,7 +360,7 @@ void main() {
       await tester.pumpWidget(CatalogScope(
         service: service,
         child: MaterialApp(
-          theme: StoreTheme.light(),
+          theme: StoreTheme.dark(),
           home: const ProductScreen(slug: 'stoneware-mug'),
         ),
       ));
