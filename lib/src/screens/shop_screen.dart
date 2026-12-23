@@ -93,7 +93,7 @@ class _ShopScreenState extends State<ShopScreen> {
             children: [
               _Filters(
                 categories: catalog.categories.toList()..sort(),
-                vendors: catalog.vendorNames.toList()..sort(),
+                vendors: catalog.orderedVendorNames,
                 selected: _category,
                 onCategory: (c) => setState(() => _category = c),
                 onVendorTap: (name) => Navigator.of(context).push(

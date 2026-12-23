@@ -46,6 +46,29 @@ class MainActivity : FlutterActivity() {
                     PromoNotifications.cancel(this)
                     result.success(true)
                 }
+                "showUpdate" -> {
+                    PromoNotifications.showUpdate(
+                        this,
+                        call.argument<String>("version") ?: "",
+                        call.argument<String>("url") ?: "",
+                        call.argument<String>("title") ?: "Alex Store",
+                    )
+                    result.success(true)
+                }
+                else -> result.notImplemented()
+            }
+        }
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "alex_store/app",
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "versionName" -> {
+                    @Suppress("DEPRECATION")
+                    val info = packageManager.getPackageInfo(packageName, 0)
+                    result.success(info.versionName)
+                }
                 else -> result.notImplemented()
             }
         }

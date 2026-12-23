@@ -11,10 +11,15 @@
 /// be used stand-alone (tests pump them straight into a `MaterialApp`).
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../store_scope.dart';
+import '../services/launcher.dart';
 import '../services/local_stores.dart';
+import '../services/update_service.dart';
+import '../theme.dart';
 import 'home_screen.dart';
 import 'saved_screen.dart';
 import 'search_screen.dart';
@@ -61,12 +66,28 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   int _index = ShellTab.home;
 
+  UpdateInfo? _update;
+
   late final List<Widget> _tabs = const [
     HomeScreen(),
     ShopScreen(),
     SearchScreen(),
     SavedScreen(),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_checkForUpdate());
+  }
+
+  /// Silent unless GitHub actually has a newer release. The service swallows
+  /// offline and rate-limit failures, so this cannot interrupt the shop.
+  Future<void> _checkForUpdate() async {
+    final info = await UpdateService().check();
+    if (!mounted || info == null) return;
+    setState(() => _update = info);
+  }
 
   void _switchTo(int index) {
     if (index == _index) return;
@@ -87,7 +108,16 @@ class _MainShellState extends State<MainShell> {
       child: ShellSwitcher(
         switchTo: _switchTo,
         child: Scaffold(
-          body: IndexedStack(index: _index, children: _tabs),
+          body: Column(
+            children: [
+              if (_update != null)
+                _UpdateBanner(
+                  info: _update!,
+                  onDismiss: () => setState(() => _update = null),
+                ),
+              Expanded(child: IndexedStack(index: _index, children: _tabs)),
+            ],
+          ),
           bottomNavigationBar: NavigationBar(
             selectedIndex: _index,
             onDestinationSelected: _switchTo,
@@ -114,6 +144,72 @@ class _MainShellState extends State<MainShell> {
                 selectedIcon: _SavedBadge(
                     store: saved, child: const Icon(Icons.favorite_rounded)),
                 label: 'Saved',
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The one in-app notice for a newer GitHub release.
+///
+/// Dismissible for this session; the system notification is posted once per
+/// version by the native side, so this banner is the only thing that repeats.
+class _UpdateBanner extends StatelessWidget {
+  const _UpdateBanner({required this.info, required this.onDismiss});
+
+  final UpdateInfo info;
+  final VoidCallback onDismiss;
+
+  Future<void> _open(BuildContext context) async {
+    final opened = await launch(info.url);
+    if (opened || !context.mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(content: Text('Could not open the release page')),
+      );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      color: StoreTheme.surface,
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.system_update_rounded,
+                size: 20,
+                color: StoreTheme.inkAccent,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('Update available',
+                        style: theme.textTheme.titleSmall),
+                    Text('Version ${info.version} is on GitHub.',
+                        style: theme.textTheme.bodySmall),
+                  ],
+                ),
+              ),
+              TextButton(
+                onPressed: () => _open(context),
+                child: const Text('View'),
+              ),
+              IconButton(
+                onPressed: onDismiss,
+                tooltip: 'Dismiss',
+                icon: const Icon(Icons.close_rounded, size: 18),
               ),
             ],
           ),

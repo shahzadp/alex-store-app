@@ -581,6 +581,27 @@ class Catalog {
     return set;
   }
 
+  /// Vendor names in display order: the shopkeeper's profile order first,
+  /// then any name that only appears on a product. Alphabetical sorting here
+  /// would silently undo the order set in the admin.
+  List<String> get orderedVendorNames {
+    final out = <String>[];
+    final seen = <String>{};
+    void add(String name) {
+      final trimmed = name.trim();
+      if (trimmed.isEmpty || !seen.add(trimmed.toLowerCase())) return;
+      out.add(trimmed);
+    }
+
+    for (final vendor in vendors) {
+      add(vendor.name);
+    }
+    for (final name in vendorNames) {
+      add(name);
+    }
+    return out;
+  }
+
   /// The saved profile for a vendor name, if one exists.
   VendorProfile? vendorProfile(String name) {
     for (final v in vendors) {

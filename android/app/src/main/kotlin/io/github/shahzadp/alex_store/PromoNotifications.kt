@@ -10,6 +10,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import java.util.Calendar
 import org.json.JSONArray
@@ -34,6 +35,10 @@ object PromoNotifications {
     private const val NOTIFICATION_ID = 1001
     private const val SIX_HOURS = 6L * 60 * 60 * 1000
     private const val HOUR_OF_DAY = 10
+
+    private const val UPDATE_CHANNEL_ID = "updates"
+    private const val UPDATE_NOTIFICATION_ID = 1002
+    private const val KEY_UPDATE_VERSION = "update_version"
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -166,6 +171,64 @@ object PromoNotifications {
             .setAutoCancel(true)
         context.getSystemService(NotificationManager::class.java)
             .notify(NOTIFICATION_ID, builder.build())
+    }
+
+    /**
+     * One notification per release, not one per launch. The stored version is
+     * only written after the notification is actually posted, so a denied
+     * permission leaves it eligible for the next launch.
+     */
+    fun showUpdate(context: Context, version: String, url: String, title: String) {
+        if (version.isBlank() || !url.startsWith("https://")) return
+        val stored = prefs(context)
+        if (stored.getString(KEY_UPDATE_VERSION, null) == version) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) return
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val manager = context.getSystemService(NotificationManager::class.java)
+            if (manager.getNotificationChannel(UPDATE_CHANNEL_ID) == null) {
+                manager.createNotificationChannel(
+                    NotificationChannel(
+                        UPDATE_CHANNEL_ID,
+                        "Updates",
+                        NotificationManager.IMPORTANCE_DEFAULT,
+                    ).apply { description = "A newer Alex Store release" },
+                )
+            }
+        }
+
+        val open = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        val content = PendingIntent.getActivity(
+            context,
+            1,
+            open,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Notification.Builder(context, UPDATE_CHANNEL_ID)
+        } else {
+            @Suppress("DEPRECATION")
+            Notification.Builder(context)
+        }
+        builder.setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle("Update available")
+            .setContentText("$title is ready to download.")
+            .setStyle(
+                Notification.BigTextStyle().bigText(
+                    "$title is ready to download.\n\nTap to open the release page.",
+                ),
+            )
+            .setContentIntent(content)
+            .setAutoCancel(true)
+
+        context.getSystemService(NotificationManager::class.java)
+            .notify(UPDATE_NOTIFICATION_ID, builder.build())
+        stored.edit().putString(KEY_UPDATE_VERSION, version).apply()
     }
 }
 

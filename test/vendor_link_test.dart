@@ -77,6 +77,10 @@ void main() {
       catalog.vendors.map((v) => v.name),
       ['Sikander Mughal', 'Mughal Pakwan'],
     );
+    expect(
+      catalog.orderedVendorNames,
+      ['Sikander Mughal', 'Mughal Pakwan'],
+    );
   });
 
   test('VendorProfile reads link_url and keeps the contact greeting', () {
