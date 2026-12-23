@@ -14,6 +14,11 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
 
+    <!-- The in-app updater downloads the APK itself and hands it to the
+         package installer. Android 8+ also makes the user allow this source
+         once ("Install unknown apps"), which MainActivity sends them to. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+
     <!-- Hardening, all of it enforced by the platform rather than by code:
            * allowBackup=false        the catalog cache and voucher state stay on
                                       this phone; nothing is uploaded by the OS
@@ -97,6 +102,18 @@
             </intent-filter>
         </receiver>
 
+        <!-- The downloaded update APK lives in the app cache; the installer
+             reads it through this provider, never a world-readable file. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.updates"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/update_paths" />
+        </provider>
+
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
@@ -136,6 +153,11 @@
         <intent>
             <action android:name="android.intent.action.VIEW"/>
             <data android:scheme="whatsapp"/>
+        </intent>
+        <!-- The package installer that receives the downloaded APK. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:mimeType="application/vnd.android.package-archive"/>
         </intent>
     </queries>
 </manifest>

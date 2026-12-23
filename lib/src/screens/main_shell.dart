@@ -12,11 +12,12 @@
 library;
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 
 import '../store_scope.dart';
-import '../services/launcher.dart';
+import '../services/apk_installer.dart';
 import '../services/local_stores.dart';
 import '../services/update_service.dart';
 import '../theme.dart';
@@ -157,60 +158,180 @@ class _MainShellState extends State<MainShell> {
 ///
 /// Dismissible for this session; the system notification is posted once per
 /// version by the native side, so this banner is the only thing that repeats.
-class _UpdateBanner extends StatelessWidget {
+class _UpdateBanner extends StatefulWidget {
   const _UpdateBanner({required this.info, required this.onDismiss});
 
   final UpdateInfo info;
   final VoidCallback onDismiss;
 
-  Future<void> _open(BuildContext context) async {
-    final opened = await launch(info.downloadUrl);
-    if (opened || !context.mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(content: Text('Could not start the download')),
+  @override
+  State<_UpdateBanner> createState() => _UpdateBannerState();
+}
+
+class _UpdateBannerState extends State<_UpdateBanner>
+    with WidgetsBindingObserver {
+  File? _file;
+  double? _progress;
+  bool _busy = false;
+  bool _installerOpened = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || !_installerOpened) return;
+    // Back from the installer without the app having been replaced: the
+    // shopper cancelled. Drop the APK so it is not left as app data.
+    _installerOpened = false;
+    unawaited(ApkInstaller.clear());
+    if (!mounted) return;
+    setState(() {
+      _file = null;
+      _progress = null;
+      _busy = false;
+    });
+  }
+
+  Future<void> _download() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+      _progress = 0;
+    });
+    try {
+      final file = await ApkInstaller.download(
+        widget.info,
+        onProgress: (progress) {
+          if (mounted) setState(() => _progress = progress);
+        },
       );
+      if (!mounted) return;
+      setState(() {
+        _file = file;
+        _busy = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _progress = null;
+        _error = 'Download failed. Try again.';
+      });
+    }
+  }
+
+  Future<void> _install() async {
+    final file = _file;
+    if (file == null || _busy) return;
+    final result = await ApkInstaller.install(file);
+    if (!mounted) return;
+    switch (result) {
+      case ApkInstallResult.started:
+        _installerOpened = true;
+      case ApkInstallResult.permission:
+        setState(() => _error =
+            'Allow installs from Alex Store, then tap Install again.');
+      case ApkInstallResult.missing:
+        setState(() {
+          _file = null;
+          _progress = null;
+          _error = 'Download it again.';
+        });
+      case ApkInstallResult.unavailable:
+        setState(() => _error = 'This device cannot install the update.');
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final percent = _progress == null ? null : (_progress! * 100).round();
+
+    final action = _file != null
+        ? TextButton(
+            onPressed: _busy ? null : _install,
+            child: const Text('Install'),
+          )
+        : TextButton(
+            onPressed: _busy ? null : _download,
+            child: Text(
+              _busy
+                  ? (percent == null ? 'Downloading…' : 'Downloading $percent%')
+                  : 'Download',
+            ),
+          );
+
+    final subtitle = _error ??
+        (_file != null
+            ? 'Version ${widget.info.version} is ready to install.'
+            : 'Version ${widget.info.version} is available.');
+
     return Material(
       color: StoreTheme.surface,
       child: SafeArea(
         bottom: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
-          child: Row(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
-                Icons.system_update_rounded,
-                size: 20,
-                color: StoreTheme.inkAccent,
+              Row(
+                children: [
+                  const Icon(
+                    Icons.system_update_rounded,
+                    size: 20,
+                    color: StoreTheme.inkAccent,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text('Update available',
+                            style: theme.textTheme.titleSmall),
+                        Text(
+                          subtitle,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: _error == null ? null : StoreTheme.error,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  action,
+                  IconButton(
+                    onPressed: _busy ? null : widget.onDismiss,
+                    tooltip: 'Dismiss',
+                    icon: const Icon(Icons.close_rounded, size: 18),
+                  ),
+                ],
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text('Update available',
-                        style: theme.textTheme.titleSmall),
-                    Text('Version ${info.version} is on GitHub.',
-                        style: theme.textTheme.bodySmall),
-                  ],
+              if (_busy && _progress != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(30, 2, 8, 2),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(99),
+                    child: LinearProgressIndicator(
+                      value: _progress,
+                      minHeight: 3,
+                      backgroundColor: StoreTheme.line,
+                      color: StoreTheme.accent,
+                    ),
+                  ),
                 ),
-              ),
-              TextButton(
-                onPressed: () => _open(context),
-                child: const Text('Download'),
-              ),
-              IconButton(
-                onPressed: onDismiss,
-                tooltip: 'Dismiss',
-                icon: const Icon(Icons.close_rounded, size: 18),
-              ),
             ],
           ),
         ),

@@ -10,7 +10,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import java.util.Calendar
 import org.json.JSONArray
@@ -200,8 +199,10 @@ object PromoNotifications {
             }
         }
 
-        val open = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        // Open the app, where the banner has the in-app Download button -
+        // not a browser, and not the release page.
+        val open = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
         val content = PendingIntent.getActivity(
             context,

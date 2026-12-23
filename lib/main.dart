@@ -9,6 +9,7 @@ import 'src/models/catalog.dart';
 import 'src/models/price.dart';
 import 'src/screens/main_shell.dart';
 import 'src/screens/product_screen.dart';
+import 'src/services/apk_installer.dart';
 import 'src/services/catalog_service.dart';
 import 'src/services/deep_link_service.dart';
 import 'src/services/local_stores.dart';
@@ -21,6 +22,10 @@ import 'src/widgets/voucher_prompt.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  // After a successful in-app update the old process is killed before Dart
+  // gets a chance to clean up its cache. Remove any update APK left behind on
+  // the next launch; fire and forget so the storefront paints immediately.
+  unawaited(ApkInstaller.clear());
   runApp(const AlexStoreApp());
 }
 
