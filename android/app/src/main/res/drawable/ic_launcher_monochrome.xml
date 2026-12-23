@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Monochrome layer for Android 13 themed icons. The system tints it, so this
+  is the A and the forward arrow in one flat colour - no ring, which would
+  muddy at 24dp.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <group
+        android:scaleX="0.198"
+        android:scaleY="0.198"
+        android:translateX="5"
+        android:translateY="0.8">
+
+        <path
+            android:pathData="M256 112 L160 366 H204 L222 314 H290 L308 366 H352 L256 112 Z M238 276 L256 220 L274 276 H238 Z"
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd" />
+
+        <path
+            android:pathData="M150 392h146"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="14"
+            android:strokeLineCap="round" />
+
+        <path
+            android:pathData="M280 366l30 26-30 26"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="14"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>
