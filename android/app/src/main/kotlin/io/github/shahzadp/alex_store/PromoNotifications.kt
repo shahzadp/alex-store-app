@@ -220,7 +220,7 @@ object PromoNotifications {
             .setContentText("$title is ready to download.")
             .setStyle(
                 Notification.BigTextStyle().bigText(
-                    "$title is ready to download.\n\nTap to open the release page.",
+                    "$title is ready to download.\n\nTap to download the update.",
                 ),
             )
             .setContentIntent(content)

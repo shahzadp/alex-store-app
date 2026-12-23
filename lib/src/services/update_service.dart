@@ -15,12 +15,20 @@ class UpdateInfo {
   const UpdateInfo({
     required this.version,
     required this.url,
+    required this.downloadUrl,
     required this.title,
     this.notes = '',
   });
 
   final String version;
+
+  /// The release page, kept for reference.
   final String url;
+
+  /// The APK asset itself - what the Download button opens. Falls back to
+  /// [url] when a release has no APK attached.
+  final String downloadUrl;
+
   final String title;
   final String notes;
 }
@@ -69,10 +77,26 @@ UpdateInfo? parseLatestRelease(String body) {
   if (!url.startsWith('https://')) return null;
 
   final version = tag.trim().replaceFirst(RegExp(r'^[vV]'), '');
+
+  // The APK asset, not the release page, so the button can start a download.
+  String? apkUrl;
+  final assets = decoded['assets'];
+  if (assets is List) {
+    for (final asset in assets) {
+      if (asset is! Map || asset['name'] != 'alex-store.apk') continue;
+      final download = asset['browser_download_url'];
+      if (download is String && download.startsWith('https://')) {
+        apkUrl = download;
+        break;
+      }
+    }
+  }
+
   final name = decoded['name'];
   return UpdateInfo(
     version: version,
     url: url,
+    downloadUrl: apkUrl ?? url,
     title: name is String && name.trim().isNotEmpty
         ? name.trim()
         : 'Alex Store v$version',
@@ -149,7 +173,7 @@ class UpdateService {
     try {
       await _notificationChannel.invokeMethod<bool>('showUpdate', {
         'version': info.version,
-        'url': info.url,
+        'url': info.downloadUrl,
         'title': info.title,
       });
     } catch (_) {

@@ -15,6 +15,13 @@ String release({
       'name': name,
       'html_url': url,
       'body': 'Notes',
+      'assets': [
+        {
+          'name': 'alex-store.apk',
+          'browser_download_url':
+              'https://github.com/shahzadp/alex-store-app/releases/download/$tag/alex-store.apk',
+        },
+      ],
     });
 
 void main() {
@@ -40,8 +47,17 @@ void main() {
       expect(info, isNotNull);
       expect(info!.version, '1.11.0');
       expect(info.url, contains('/releases/tag/v1.11.0'));
+      expect(info.downloadUrl, contains('/download/v1.11.0/alex-store.apk'));
       expect(info.title, 'Alex Store v1.11.0');
       expect(info.notes, 'Notes');
+    });
+
+    test('falls back to the release page when no APK asset exists', () {
+      final info = parseLatestRelease(jsonEncode({
+        'tag_name': 'v1.11.0',
+        'html_url': 'https://github.com/shahzadp/alex-store-app/releases/tag/v1.11.0',
+      }));
+      expect(info!.downloadUrl, info.url);
     });
 
     test('rejects junk, a missing tag and a non-https page', () {

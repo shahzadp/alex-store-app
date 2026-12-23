@@ -164,12 +164,12 @@ class _UpdateBanner extends StatelessWidget {
   final VoidCallback onDismiss;
 
   Future<void> _open(BuildContext context) async {
-    final opened = await launch(info.url);
+    final opened = await launch(info.downloadUrl);
     if (opened || !context.mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        const SnackBar(content: Text('Could not open the release page')),
+        const SnackBar(content: Text('Could not start the download')),
       );
   }
 
@@ -204,7 +204,7 @@ class _UpdateBanner extends StatelessWidget {
               ),
               TextButton(
                 onPressed: () => _open(context),
-                child: const Text('View'),
+                child: const Text('Download'),
               ),
               IconButton(
                 onPressed: onDismiss,
