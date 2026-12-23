@@ -31,11 +31,17 @@ import '../theme.dart';
 const _fallbackTints = <Color>[Color(0xFF1D1D1F), Color(0xFF232326), Color(0xFF2A2A2E)];
 
 Color tintOrFallback(String? tint, int seed) {
+  final base = _fallbackTints[seed % _fallbackTints.length];
   if (tint != null && tint.isNotEmpty) {
     final parsed = parseTint(tint);
-    if (parsed != null) return parsed;
+    // The catalog's tints are pastels from the old light theme. Keep a hint
+    // of the product's hue, but never let one paint a purple-white block on
+    // the dark storefront.
+    if (parsed != null) {
+      return Color.alphaBlend(parsed.withValues(alpha: 0.12), base);
+    }
   }
-  return _fallbackTints[seed % _fallbackTints.length];
+  return base;
 }
 
 /// Parse `#RGB`, `#RRGGBB` or `#AARRGGBB`. Returns null for anything else
