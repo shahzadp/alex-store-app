@@ -33,6 +33,12 @@ void main() {
           '@alexstore');
     });
 
+    test('the portfolio is its own platform, not a raw github host', () {
+      final link = parseVendorLink('https://shahzadp.github.io/portfolio/');
+      expect(link!.platform, 'Portfolio');
+      expect(link.handle, 'shahzadp.github.io');
+    });
+
     test('an unknown site falls back to its readable host', () {
       final link = parseVendorLink('https://www.example-shop.com/profile/me');
       expect(link!.platform, 'Example-shop.com');

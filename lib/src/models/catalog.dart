@@ -459,6 +459,10 @@ VendorLink? parseVendorLink(String? raw) {
   } else if (host == 'x.com' || host == 'twitter.com') {
     platform = host == 'x.com' ? 'X' : 'Twitter';
     handle = atHandle(segments.isNotEmpty ? segments.first : '');
+  } else if (host == 'shahzadp.github.io' &&
+      uri.path.toLowerCase().startsWith('/portfolio')) {
+    platform = 'Portfolio';
+    handle = 'shahzadp.github.io';
   } else {
     platform = host[0].toUpperCase() + host.substring(1);
   }
@@ -492,6 +496,7 @@ class VendorProfile {
     required this.imageUrl,
     required this.whatsapp,
     this.linkUrl,
+    this.portfolioUrl,
     this.check,
   });
 
@@ -500,12 +505,16 @@ class VendorProfile {
   final String? imageUrl;
   final String whatsapp;
   final String? linkUrl;
+  final String? portfolioUrl;
 
   /// The check mark shown beside the name, if the shop gave the vendor one.
   final VendorCheck? check;
 
   /// The vendor's public profile link, prettified for the card.
   VendorLink? get link => parseVendorLink(linkUrl);
+
+  /// The vendor's own site, shown beside the profile with a different icon.
+  VendorLink? get portfolioLink => parseVendorLink(portfolioUrl);
 
   /// Greeting prefilled on the vendor page's contact button, matching the
   /// site's `Store.vendorContactLink`: names the vendor so the shopkeeper
@@ -520,6 +529,7 @@ class VendorProfile {
       imageUrl: _asStringOrNull(json['image_url']),
       whatsapp: (json['whatsapp'] as String?)?.trim() ?? '',
       linkUrl: _asStringOrNull(json['link_url']),
+      portfolioUrl: _asStringOrNull(json['portfolio_url']),
       check: parseVendorCheck(json['verified'] as String?),
     );
   }

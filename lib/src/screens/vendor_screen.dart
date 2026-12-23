@@ -91,7 +91,10 @@ class _TrustCard extends StatelessWidget {
     final theme = Theme.of(context);
     final profile = this.profile;
     final imageUrl = profile?.imageUrl;
-    final link = profile?.link;
+    final profileLinks = <VendorLink>[
+      if (profile?.link != null) profile!.link!,
+      if (profile?.portfolioLink != null) profile!.portfolioLink!,
+    ];
 
     return Container(
       padding: const EdgeInsets.all(StoreTheme.spaceLg),
@@ -167,9 +170,16 @@ class _TrustCard extends StatelessWidget {
             const SizedBox(height: StoreTheme.spaceMd),
             Text(profile.description, style: theme.textTheme.bodyLarge),
           ],
-          if (link != null) ...[
+          if (profileLinks.isNotEmpty) ...[
             const SizedBox(height: StoreTheme.spaceMd),
-            _VendorSocialLink(link: link, vendorName: name),
+            Wrap(
+              spacing: StoreTheme.spaceSm,
+              runSpacing: StoreTheme.spaceSm,
+              children: [
+                for (final link in profileLinks)
+                  _VendorSocialLink(link: link, vendorName: name),
+              ],
+            ),
           ],
           if (profile != null && profile.whatsapp.isNotEmpty) ...[
             const SizedBox(height: StoreTheme.spaceMd),
@@ -218,6 +228,7 @@ class _VendorSocialLink extends StatelessWidget {
         'Facebook' => Icons.facebook_rounded,
         'YouTube' => Icons.play_circle_outline_rounded,
         'X' || 'Twitter' => Icons.alternate_email_rounded,
+        'Portfolio' => Icons.work_outline_rounded,
         _ => Icons.link_rounded,
       };
 
