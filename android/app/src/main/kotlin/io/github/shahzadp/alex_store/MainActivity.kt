@@ -3,16 +3,24 @@ package io.github.shahzadp.alex_store
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
 
 class MainActivity : FlutterActivity() {
+    private var pendingLocationResult: MethodChannel.Result? = null
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(
@@ -77,6 +85,9 @@ class MainActivity : FlutterActivity() {
                 "installApk" -> {
                     installApk(call.argument<String>("path") ?: "", result)
                 }
+                "location" -> {
+                    requestLocation(result)
+                }
                 else -> result.notImplemented()
             }
         }
@@ -120,6 +131,145 @@ class MainActivity : FlutterActivity() {
             result.success("started")
         } catch (_: Exception) {
             result.success("unavailable")
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != 4402) return
+        val pending = pendingLocationResult ?: return
+        pendingLocationResult = null
+        if (grantResults.isNotEmpty() &&
+            grantResults[0] == PackageManager.PERMISSION_GRANTED
+        ) {
+            currentLocation(pending)
+        } else {
+            pending.success(mapOf("status" to "denied"))
+        }
+    }
+
+    /** Ask for fine location on the Buy tap, then return the best fix. */
+    private fun requestLocation(result: MethodChannel.Result) {
+        val fine = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
+        val coarse = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
+        if (fine == PackageManager.PERMISSION_GRANTED ||
+            coarse == PackageManager.PERMISSION_GRANTED
+        ) {
+            currentLocation(result)
+            return
+        }
+        // One pending result: the permission dialog resolves this exact tap.
+        pendingLocationResult?.success(mapOf("status" to "cancelled"))
+        pendingLocationResult = result
+        requestPermissions(
+            arrayOf(
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION,
+            ),
+            4402,
+        )
+    }
+
+    /**
+     * GPS-first single fix with a 9-second deadline so a weak signal never
+     * leaves the Buy button hanging. Best accuracy wins; the caller decides
+     * whether to append it to the WhatsApp message.
+     */
+    private fun currentLocation(result: MethodChannel.Result) {
+        val manager = getSystemService(LocationManager::class.java)
+        val fine = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+        val coarse = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+        val providers = mutableListOf<String>()
+        if (manager != null && fine && manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+            providers.add(LocationManager.GPS_PROVIDER)
+        }
+        if (manager != null && coarse && manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
+            providers.add(LocationManager.NETWORK_PROVIDER)
+        }
+        if (manager == null || providers.isEmpty()) {
+            result.success(mapOf("status" to "unavailable"))
+            return
+        }
+
+        val handler = Handler(Looper.getMainLooper())
+        val done = AtomicBoolean(false)
+        var best: Location? = null
+        for (provider in providers) {
+            try {
+                val last = manager.getLastKnownLocation(provider)
+                if (last != null && (best == null || last.accuracy < best.accuracy)) {
+                    best = last
+                }
+            } catch (_: SecurityException) {
+            }
+        }
+
+        var listener: LocationListener? = null
+        fun complete() {
+            if (!done.compareAndSet(false, true)) return
+            handler.removeCallbacksAndMessages(null)
+            listener?.let {
+                try {
+                    manager.removeUpdates(it)
+                } catch (_: SecurityException) {
+                }
+            }
+            val loc = best
+            if (loc == null) {
+                result.success(mapOf("status" to "unavailable"))
+            } else {
+                result.success(
+                    mapOf(
+                        "status" to "ok",
+                        "lat" to loc.latitude,
+                        "lng" to loc.longitude,
+                        "accuracy" to loc.accuracy.toDouble(),
+                    ),
+                )
+            }
+        }
+
+        listener = object : LocationListener {
+            override fun onLocationChanged(location: Location) {
+                if (done.get()) return
+                val previous = best
+                if (previous == null || location.accuracy < previous.accuracy) {
+                    best = location
+                }
+                // A good GPS fix, or any fix under 15 m, is precise enough to use now.
+                if (location.accuracy <= 15f ||
+                    location.provider == LocationManager.GPS_PROVIDER
+                ) {
+                    complete()
+                }
+            }
+
+            @Suppress("DEPRECATION")
+            override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
+
+            override fun onProviderEnabled(provider: String) {}
+            override fun onProviderDisabled(provider: String) {}
+        }
+
+        val active = listener
+        for (provider in providers) {
+            try {
+                manager.requestSingleUpdate(provider, active, Looper.getMainLooper())
+            } catch (_: SecurityException) {
+            } catch (_: IllegalArgumentException) {
+            }
+        }
+        val immediate = best
+        if (immediate != null && immediate.accuracy <= 15f) {
+            complete()
+        } else {
+            handler.postDelayed({ complete() }, 9000)
         }
     }
 }

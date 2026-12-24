@@ -30,6 +30,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../theme.dart';
+import 'location_service.dart';
 import 'whatsapp.dart';
 
 /// Open [url]. Returns false if nothing could handle it.
@@ -62,11 +63,16 @@ Future<void> openWhatsApp({
   required String number,
   required String message,
 }) async {
-  final direct = whatsappAppLink(number: number, message: message);
+  // Precise, opt-in location for delivery, appended to the exact message the
+  // product/vendor routing already built. A denied or slow fix changes nothing.
+  final fix = await LocationService.current();
+  final text = fix == null ? message : LocationService.withLocation(message, fix);
+
+  final direct = whatsappAppLink(number: number, message: text);
   final opened = await launch(direct);
   if (opened || !context.mounted) return;
 
-  final openedWeb = await launch(whatsappLink(number: number, message: message));
+  final openedWeb = await launch(whatsappLink(number: number, message: text));
   if (openedWeb || !context.mounted) return;
 
   await showDialog<void>(

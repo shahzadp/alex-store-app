@@ -19,6 +19,11 @@
          once ("Install unknown apps"), which MainActivity sends them to. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
 
+    <!-- Precise (GPS-first) location for the delivery note in the prefilled
+         WhatsApp order message. Only requested when the shopper taps Buy. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+
     <!-- Hardening, all of it enforced by the platform rather than by code:
            * allowBackup=false        the catalog cache and voucher state stay on
                                       this phone; nothing is uploaded by the OS

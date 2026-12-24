@@ -25,6 +25,7 @@
 import 'package:alex_store/src/services/launcher.dart';
 import 'package:alex_store/src/theme.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:url_launcher_platform_interface/link.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
@@ -89,6 +90,11 @@ void main() {
   setUp(() {
     platform = _FakeUrlLauncher();
     UrlLauncherPlatform.instance = platform;
+    // These tests cover the launch paths themselves; no location fix is
+    // available on the test messenger.
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(const MethodChannel('alex_store/app'),
+            (call) async => {'status': 'unavailable'});
   });
 
   void order(BuildContext context) =>
