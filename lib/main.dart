@@ -18,6 +18,7 @@ import 'src/services/voucher_store.dart';
 import 'src/services/whatsapp.dart';
 import 'src/store_scope.dart';
 import 'src/theme.dart';
+import 'src/widgets/permissions_gate.dart';
 import 'src/widgets/voucher_prompt.dart';
 
 void main() {
@@ -26,7 +27,7 @@ void main() {
   // gets a chance to clean up its cache. Remove any update APK left behind on
   // the next launch; fire and forget so the storefront paints immediately.
   unawaited(ApkInstaller.clear());
-  runApp(const AlexStoreApp());
+  runApp(const PermissionsGate(child: AlexStoreApp()));
 }
 
 class AlexStoreApp extends StatefulWidget {

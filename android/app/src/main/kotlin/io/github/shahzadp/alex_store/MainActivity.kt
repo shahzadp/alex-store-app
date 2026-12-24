@@ -88,6 +88,20 @@ class MainActivity : FlutterActivity() {
                 "location" -> {
                     requestLocation(result)
                 }
+                "startupPermissions" -> {
+                    result.success(
+                        mapOf(
+                            "location" to hasFineLocation(),
+                            "install" to canInstallApks(),
+                        ),
+                    )
+                }
+                "requestLocationPermission" -> {
+                    requestStartupLocation(result)
+                }
+                "openInstallSettings" -> {
+                    result.success(openInstallSettings())
+                }
                 else -> result.notImplemented()
             }
         }
@@ -134,12 +148,72 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    private fun hasFineLocation(): Boolean =
+        checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+
+    /** Android 8+ requires the shopper to allow this install source in Settings. */
+    private fun canInstallApks(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.O || packageManager.canRequestPackageInstalls()
+
+    private fun openInstallSettings(): Boolean {
+        if (canInstallApks()) return true
+        return try {
+            startActivity(
+                Intent(
+                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:$packageName"),
+                ),
+            )
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    /** Asks for precise location at startup; permanently denied -> Settings. */
+    private fun requestStartupLocation(result: MethodChannel.Result) {
+        if (hasFineLocation()) {
+            result.success("granted")
+            return
+        }
+        val prefs = getSharedPreferences("alex_store_app", MODE_PRIVATE)
+        val askedBefore = prefs.getBoolean("location_asked", false)
+        val canShowDialog = shouldShowRequestPermissionRationale(
+            Manifest.permission.ACCESS_FINE_LOCATION,
+        )
+        if (askedBefore && !canShowDialog) {
+            try {
+                startActivity(
+                    Intent(
+                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:$packageName"),
+                    ),
+                )
+                result.success("settings")
+            } catch (_: Exception) {
+                result.success("unavailable")
+            }
+            return
+        }
+        prefs.edit().putBoolean("location_asked", true).apply()
+        requestPermissions(
+            arrayOf(
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION,
+            ),
+            4403,
+        )
+        result.success("prompted")
+    }
+
     override fun onRequestPermissionsResult(
         requestCode: Int,
         permissions: Array<out String>,
         grantResults: IntArray,
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        // 4403 is the startup gate; Dart re-checks on resume.
         if (requestCode != 4402) return
         val pending = pendingLocationResult ?: return
         pendingLocationResult = null
