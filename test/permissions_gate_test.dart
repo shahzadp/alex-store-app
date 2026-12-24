@@ -14,8 +14,10 @@ void main() {
         .setMockMethodCallHandler(channel, null);
   });
 
-  Widget gate() => const MaterialApp(
-        home: PermissionsGate(child: Center(child: Text('shop open'))),
+  // Pumped as the root widget, exactly as main() does. A Scaffold outside a
+  // MaterialApp crashes on its first frame and leaves a blank window.
+  Widget gate() => const PermissionsGate(
+        child: MaterialApp(home: Center(child: Text('shop open'))),
       );
 
   testWidgets('blocks the shop until both permissions are granted',
@@ -41,7 +43,7 @@ void main() {
     await tester.pumpWidget(gate());
     await tester.pumpAndSettle();
     expect(find.text('shop open'), findsNothing);
-    expect(find.text('Two things before you shop'), findsOneWidget);
+    expect(find.text('Before you shop'), findsOneWidget);
     expect(find.text('Allow precise location'), findsOneWidget);
     expect(find.text('Allow updates in settings'), findsOneWidget);
 
@@ -71,6 +73,6 @@ void main() {
     await tester.pumpWidget(gate());
     await tester.pumpAndSettle();
     expect(find.text('shop open'), findsOneWidget);
-    expect(find.text('Two things before you shop'), findsNothing);
+    expect(find.text('Before you shop'), findsNothing);
   });
 }

@@ -1,9 +1,10 @@
-/// The first-launch gate for precise location and in-app update permission.
+/// First-launch onboarding and permissions gate.
 ///
-/// Both are requested once before the store opens: precise location so every
-/// WhatsApp order carries an accurate delivery map link, and "install unknown
-/// apps" so updates install inside Alex Store rather than needing a browser.
-/// Returning from Android Settings re-checks automatically.
+/// Both permissions are asked once before the shop opens: precise location so
+/// every WhatsApp order carries an accurate delivery map link, and
+/// "install unknown apps" so updates install inside Alex Store instead of
+/// sending the shopper to a browser. Returning from Android Settings re-checks
+/// automatically.
 library;
 
 import 'dart:async';
@@ -93,7 +94,8 @@ class _PermissionsGateState extends State<PermissionsGate>
     });
   }
 
-  Widget _row({
+  Widget _step({
+    required int number,
     required IconData icon,
     required String title,
     required String body,
@@ -106,31 +108,50 @@ class _PermissionsGateState extends State<PermissionsGate>
       decoration: BoxDecoration(
         color: StoreTheme.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: StoreTheme.line),
+        border: Border.all(
+          color: granted ? StoreTheme.whatsapp.withValues(alpha: 0.45) : StoreTheme.line,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(icon, size: 22, color: StoreTheme.inkAccent),
-              const SizedBox(width: 10),
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1D1D1F),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, size: 20, color: StoreTheme.inkAccent),
+              ),
+              const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   title,
                   style: const TextStyle(
                     color: StoreTheme.ink,
-                    fontSize: 17,
+                    fontSize: 16.5,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
               if (granted)
                 const Icon(Icons.check_circle_rounded,
-                    size: 22, color: StoreTheme.whatsapp),
+                    size: 22, color: StoreTheme.whatsapp)
+              else
+                Text(
+                  'Step $number',
+                  style: const TextStyle(
+                    color: StoreTheme.inkMuted,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Text(
             body,
             style: const TextStyle(
@@ -153,7 +174,10 @@ class _PermissionsGateState extends State<PermissionsGate>
                     borderRadius: BorderRadius.circular(14),
                   ),
                 ),
-                child: Text(action),
+                child: Text(
+                  action,
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                ),
               ),
             ),
           ],
@@ -166,110 +190,118 @@ class _PermissionsGateState extends State<PermissionsGate>
   Widget build(BuildContext context) {
     if (_location == true && _install == true) return widget.child;
 
-    // While the first check is in flight, show the dark backdrop rather than
-    // flashing the shop for a frame.
-    return Scaffold(
-      backgroundColor: StoreTheme.bg,
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 32, 20, 32),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 48,
-                        height: 48,
-                        decoration: BoxDecoration(
-                          color: StoreTheme.bg,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: StoreTheme.line),
+    // This gate is the root widget: it must supply its own MaterialApp so
+    // Scaffold, Directionality, Theme and buttons have an ancestor.
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: StoreTheme.dark(),
+      home: Scaffold(
+        backgroundColor: StoreTheme.bg,
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 28, 20, 28),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 440),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        SizedBox(
+                          width: 56,
+                          height: 56,
+                          child: CustomPaint(painter: _BrandMarkPainter()),
                         ),
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            const Text(
-                              'A',
-                              style: TextStyle(
-                                color: StoreTheme.ink,
-                                fontSize: 26,
-                                fontWeight: FontWeight.w700,
-                                height: 1,
+                        const SizedBox(width: 14),
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Alex Store',
+                                style: TextStyle(
+                                  color: StoreTheme.ink,
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
-                            ),
-                            Positioned(
-                              bottom: 6,
-                              child: Icon(Icons.arrow_forward_rounded,
-                                  size: 14, color: StoreTheme.whatsapp),
-                            ),
-                          ],
+                              Text(
+                                'One store, multiple products',
+                                style: TextStyle(
+                                  color: StoreTheme.inkMuted,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
+                      ],
+                    ),
+                    const SizedBox(height: 30),
+                    const Text(
+                      'Before you shop',
+                      style: TextStyle(
+                        color: StoreTheme.ink,
+                        fontSize: 32,
+                        fontWeight: FontWeight.w600,
+                        height: 1.12,
+                        letterSpacing: -0.02,
                       ),
-                      const SizedBox(width: 12),
-                      const Text(
-                        'Alex Store',
-                        style: TextStyle(
-                          color: StoreTheme.ink,
-                          fontSize: 19,
-                          fontWeight: FontWeight.w600,
-                        ),
+                    ),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'Two quick permissions keep your delivery location '
+                      'accurate and let updates install inside the app. '
+                      'You only see this once.',
+                      style: TextStyle(
+                        color: StoreTheme.inkMuted,
+                        fontSize: 15,
+                        height: 1.5,
+                      ),
+                    ),
+                    const SizedBox(height: 26),
+                    _step(
+                      number: 1,
+                      icon: Icons.my_location_rounded,
+                      title: 'Precise location',
+                      body: 'Adds a delivery map link to your WhatsApp order '
+                          'message. Nothing is sent until you tap Send.',
+                      granted: _location == true,
+                      action: 'Allow precise location',
+                      onTap: _requestLocation,
+                    ),
+                    const SizedBox(height: 12),
+                    _step(
+                      number: 2,
+                      icon: Icons.system_update_rounded,
+                      title: 'Install app updates',
+                      body: 'Lets Alex Store install newer versions in-app '
+                          'instead of opening a browser.',
+                      granted: _install == true,
+                      action: 'Allow updates in settings',
+                      onTap: _requestInstall,
+                    ),
+                    if (_message != null) ...[
+                      const SizedBox(height: 14),
+                      Text(
+                        _message!,
+                        style: const TextStyle(
+                            color: StoreTheme.error, fontSize: 13.5),
                       ),
                     ],
-                  ),
-                  const SizedBox(height: 28),
-                  const Text(
-                    'Two things before you shop',
-                    style: TextStyle(
-                      color: StoreTheme.ink,
-                      fontSize: 30,
-                      fontWeight: FontWeight.w600,
-                      height: 1.15,
-                      letterSpacing: -0.02,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  const Text(
-                    'Both are asked once. They keep delivery location accurate '
-                    'and updates installed inside the app.',
-                    style: TextStyle(
-                      color: StoreTheme.inkMuted,
-                      fontSize: 15,
-                      height: 1.5,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  _row(
-                    icon: Icons.my_location_rounded,
-                    title: 'Precise location',
-                    body: 'Adds your delivery location link to the WhatsApp '
-                        'order message. Only shared when you tap Send.',
-                    granted: _location == true,
-                    action: 'Allow precise location',
-                    onTap: _requestLocation,
-                  ),
-                  const SizedBox(height: 12),
-                  _row(
-                    icon: Icons.system_update_rounded,
-                    title: 'Install app updates',
-                    body: 'Lets Alex Store install newer versions in-app '
-                        'instead of opening a browser.',
-                    granted: _install == true,
-                    action: 'Allow updates in settings',
-                    onTap: _requestInstall,
-                  ),
-                  if (_message != null) ...[
-                    const SizedBox(height: 14),
-                    Text(
-                      _message!,
-                      style: const TextStyle(
-                          color: StoreTheme.error, fontSize: 13.5),
+                    const SizedBox(height: 20),
+                    const Center(
+                      child: Text(
+                        'Asked once · Your location stays on your device',
+                        style: TextStyle(
+                          color: StoreTheme.inkMuted,
+                          fontSize: 12.5,
+                        ),
+                      ),
                     ),
                   ],
-                ],
+                ),
               ),
             ),
           ),
@@ -277,4 +309,53 @@ class _PermissionsGateState extends State<PermissionsGate>
       ),
     );
   }
+}
+
+/// The approved "A, forward" launcher mark, drawn on the dark onboarding page.
+class _BrandMarkPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width / 512;
+    canvas.scale(s, s);
+
+    canvas.drawCircle(
+      const Offset(256, 244),
+      190,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..color = const Color(0xFF2C2C2E),
+    );
+
+    final a = Path()
+      ..moveTo(256, 112)
+      ..lineTo(160, 366)
+      ..lineTo(204, 366)
+      ..lineTo(222, 314)
+      ..lineTo(290, 314)
+      ..lineTo(308, 366)
+      ..lineTo(352, 366)
+      ..close()
+      ..moveTo(238, 276)
+      ..lineTo(256, 220)
+      ..lineTo(274, 276)
+      ..close();
+    canvas.drawPath(a, Paint()..color = const Color(0xFFF5F5F7));
+
+    final green = Paint()
+      ..color = const Color(0xFF25D366)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 14
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawLine(const Offset(150, 392), const Offset(296, 392), green);
+    final arrow = Path()
+      ..moveTo(280, 366)
+      ..lineTo(310, 392)
+      ..lineTo(280, 418);
+    canvas.drawPath(arrow, green);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
