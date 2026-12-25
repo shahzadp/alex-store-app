@@ -53,13 +53,39 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-class _Body extends StatelessWidget {
+class _Body extends StatefulWidget {
   const _Body({required this.state});
 
   final CatalogState state;
 
   @override
+  State<_Body> createState() => _BodyState();
+}
+
+class _BodyState extends State<_Body> {
+  /// 2 columns x 6 rows. Every Home page holds at most 12 products, and pages
+  /// 1, 2, 3... appear automatically as the catalog grows.
+  static const int productsPerPage = 12;
+
+  int _page = 1;
+  final _gridAnchor = GlobalKey();
+
+  void _goToPage(int page) {
+    setState(() => _page = page);
+    final anchor = _gridAnchor.currentContext;
+    if (anchor != null) {
+      Scrollable.ensureVisible(
+        anchor,
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
+        alignment: 0.06,
+      );
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final state = widget.state;
     final catalog = state.catalog;
 
     if (catalog == null) {
@@ -71,6 +97,15 @@ class _Body extends StatelessWidget {
       }
       return _LoadError(message: state.error);
     }
+
+    final products = catalog.products;
+    final totalPages = products.isEmpty
+        ? 1
+        : (products.length + productsPerPage - 1) ~/ productsPerPage;
+    final page = _page.clamp(1, totalPages);
+    final start = (page - 1) * productsPerPage;
+    final pageProducts = products.skip(start).take(productsPerPage).toList();
+    final suffix = '-home-p$page';
 
     return RefreshIndicator(
       // Pull to refresh, so a catalog published while the app is open can be
@@ -101,13 +136,26 @@ class _Body extends StatelessWidget {
             ),
           ),
           SliverToBoxAdapter(
+            key: _gridAnchor,
             child: ProductGrid(
-              products: catalog.products,
-              heroTagSuffix: '-home',
+              products: pageProducts,
+              columns: 2,
+              heroTagSuffix: suffix,
               onTap: (p) =>
-                  _openProduct(context, p, heroTagSuffix: '-home'),
+                  _openProduct(context, p, heroTagSuffix: suffix),
             ),
           ),
+          if (totalPages > 1)
+            SliverToBoxAdapter(
+              child: _HomePageControls(
+                page: page,
+                totalPages: totalPages,
+                firstIndex: start + 1,
+                lastIndex: start + pageProducts.length,
+                totalProducts: products.length,
+                onPage: _goToPage,
+              ),
+            ),
           SliverToBoxAdapter(
             child: _RecentlyViewed(catalog: catalog),
           ),
@@ -142,6 +190,171 @@ class _Body extends StatelessWidget {
   }) {
     Navigator.of(context).push(
       productRoute(product.slug, heroTagSuffix: heroTagSuffix),
+    );
+  }
+}
+
+/// Page 1, 2, 3... controls under the Home grid, shown only when the catalog
+/// needs more than one 12-product page.
+class _HomePageControls extends StatelessWidget {
+  const _HomePageControls({
+    required this.page,
+    required this.totalPages,
+    required this.firstIndex,
+    required this.lastIndex,
+    required this.totalProducts,
+    required this.onPage,
+  });
+
+  final int page;
+  final int totalPages;
+  final int firstIndex;
+  final int lastIndex;
+  final int totalProducts;
+  final void Function(int) onPage;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                'Page $page of $totalPages',
+                style: Theme.of(context)
+                    .textTheme
+                    .labelMedium
+                    ?.copyWith(color: StoreTheme.ink),
+              ),
+              const Spacer(),
+              Text(
+                '$firstIndex-$lastIndex of $totalProducts',
+                style: Theme.of(context)
+                    .textTheme
+                    .labelSmall
+                    ?.copyWith(color: StoreTheme.inkMuted),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              _PageArrow(
+                icon: Icons.chevron_left_rounded,
+                enabled: page > 1,
+                onTap: () => onPage(page - 1),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (var p = 1; p <= totalPages; p++) ...[
+                        if (p > 1) const SizedBox(width: 6),
+                        _PageChip(
+                          number: p,
+                          active: p == page,
+                          onTap: () => onPage(p),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              _PageArrow(
+                icon: Icons.chevron_right_rounded,
+                enabled: page < totalPages,
+                onTap: () => onPage(page + 1),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PageChip extends StatelessWidget {
+  const _PageChip({
+    required this.number,
+    required this.active,
+    required this.onTap,
+  });
+
+  final int number;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: active,
+      label: 'Page $number',
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: Container(
+          width: 44,
+          height: 44,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: active ? StoreTheme.accent : StoreTheme.surface,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(
+              color: active ? StoreTheme.accent : StoreTheme.line,
+            ),
+          ),
+          child: Text(
+            '$number',
+            style: TextStyle(
+              color: active ? StoreTheme.onAccent : StoreTheme.inkBody,
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PageArrow extends StatelessWidget {
+  const _PageArrow({
+    required this.icon,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: enabled ? onTap : null,
+      borderRadius: BorderRadius.circular(999),
+      child: Container(
+        width: 44,
+        height: 44,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: StoreTheme.surface,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: StoreTheme.line),
+        ),
+        child: Icon(
+          icon,
+          size: 22,
+          color: enabled ? StoreTheme.ink : StoreTheme.inkMuted,
+        ),
+      ),
     );
   }
 }
