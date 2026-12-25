@@ -89,24 +89,22 @@ void main() {
 
     // Only the Home grid has 12 cards; RecentlyViewed is empty.
     expect(find.byType(ProductCard), findsNWidgets(12));
-    expect(find.text('Page 1 of 3'), findsOneWidget);
-    expect(find.text('1-12 of 27'), findsOneWidget);
+    expect(find.text('All products'), findsNothing);
     expect(find.text('Item 01'), findsWidgets);
     expect(find.text('Item 13'), findsNothing);
 
     await tester.tap(find.text('2'));
     await tester.pumpAndSettle();
     expect(find.byType(ProductCard), findsNWidgets(12));
-    expect(find.text('Page 2 of 3'), findsOneWidget);
-    expect(find.text('13-24 of 27'), findsOneWidget);
     expect(find.text('Item 13'), findsWidgets);
     expect(find.text('Item 01'), findsNothing);
+    // Switching pages must not jump the scroll position.
+    expect(tester.widget<Scrollable>(find.byType(Scrollable).first)
+        .controller?.offset, 0);
 
     await tester.tap(find.text('3'));
     await tester.pumpAndSettle();
     expect(find.byType(ProductCard), findsNWidgets(3));
-    expect(find.text('Page 3 of 3'), findsOneWidget);
-    expect(find.text('25-27 of 27'), findsOneWidget);
     expect(find.text('Item 27'), findsWidgets);
   });
 
@@ -116,7 +114,7 @@ void main() {
     await _pump(tester, await _service(12));
 
     expect(find.byType(ProductCard), findsNWidgets(12));
-    expect(find.text('Page 1 of 1'), findsNothing);
+    expect(find.text('All products'), findsNothing);
     expect(find.text('2'), findsNothing);
   });
 
