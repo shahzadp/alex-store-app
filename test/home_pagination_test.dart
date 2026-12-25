@@ -3,7 +3,7 @@
 import 'dart:convert';
 
 import 'package:alex_store/src/catalog_scope.dart';
-import 'package:alex_store/src/screens/home_screen.dart';
+import 'package:alex_store/src/screens/home_screen.dart' as home;
 import 'package:alex_store/src/services/catalog_service.dart';
 import 'package:alex_store/src/services/search_engine.dart';
 import 'package:alex_store/src/theme.dart';
@@ -67,7 +67,7 @@ Future<CatalogService> _service(int count) async {
 Future<void> _pump(WidgetTester tester, CatalogService service) async {
   await tester.pumpWidget(CatalogScope(
     service: service,
-    child: MaterialApp(theme: StoreTheme.dark(), home: const HomeScreen()),
+    child: MaterialApp(theme: StoreTheme.dark(), home: const home.HomeScreen()),
   ));
   await tester.pumpAndSettle();
 }
@@ -126,5 +126,52 @@ void main() {
     final delegate =
         grid.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount;
     expect(delegate.crossAxisCount, 2);
+  });
+
+  test('the page window shows first, neighbours and last', () {
+    expect(home.HomePageControls.window(25, 12),
+        [1, null, 11, 12, 13, null, 25]);
+    expect(home.HomePageControls.window(8, 5), [1, null, 4, 5, 6, null, 8]);
+    expect(home.HomePageControls.window(4, 2), [1, 2, 3, 4]);
+  });
+
+  testWidgets('windowed selector fits beside Shop with 25 pages',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    int? picked;
+    await tester.pumpWidget(MaterialApp(
+      theme: StoreTheme.dark(),
+      home: Scaffold(
+        body: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 36, 20, 8),
+          child: Row(
+            children: [
+              Text('Shop', style: StoreTheme.dark().textTheme.headlineSmall),
+              const Spacer(),
+              home.HomePageControls(
+                page: 12,
+                totalPages: 25,
+                onPage: (p) => picked = p,
+              ),
+            ],
+          ),
+        ),
+      ),
+    ));
+
+    expect(find.text('1'), findsOneWidget);
+    expect(find.text('11'), findsOneWidget);
+    expect(find.text('12'), findsOneWidget);
+    expect(find.text('13'), findsOneWidget);
+    expect(find.text('25'), findsOneWidget);
+    expect(find.text('…'), findsNWidgets(2));
+    expect(find.text('2'), findsNothing);
+
+    await tester.tap(find.text('13'));
+    expect(picked, 13);
   });
 }

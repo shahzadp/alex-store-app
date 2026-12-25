@@ -22,7 +22,7 @@ import 'vendor_screen.dart';
 /// Structure follows the site's index page: the hero, then the product grid,
 /// then collections. Products come first because the grid is what a shopper
 /// came for; collections are the browse-after. Nothing that a shopper has to
-/// dismiss first, and no cart, because there is no cart (MEMORY.md §3).
+/// dismiss first, and no cart, because there is no cart (MEMORY.md Â§3).
 ///
 /// The old free-delivery strip used to sit above all of this. It is gone: the
 /// same offer is now a claimable voucher shown once (see `voucher_prompt.dart`)
@@ -117,7 +117,7 @@ class _BodyState extends State<_Body> {
                       style: Theme.of(context).textTheme.headlineSmall),
                   const Spacer(),
                   if (totalPages > 1)
-                    _HomePageControls(
+                    HomePageControls(
                       page: page,
                       totalPages: totalPages,
                       onPage: _goToPage,
@@ -167,9 +167,12 @@ class _BodyState extends State<_Body> {
 /// Page 1, 2, 3... controls under the Home grid, shown only when the catalog
 /// needs more than one 12-product page.
 /// Compact page 1, 2, 3... selector that sits in the Shop header row, where
-/// "All products" used to be. Small squared-off pills instead of large circles.
-class _HomePageControls extends StatelessWidget {
-  const _HomePageControls({
+/// "All products" used to be. Shows every page up to 5; beyond that it shows
+/// the first page, the active page's neighbours, and the last page, with
+/// ellipses between gaps. It always fits beside "Shop" and never scrolls.
+class HomePageControls extends StatelessWidget {
+  const HomePageControls({
+    super.key,
     required this.page,
     required this.totalPages,
     required this.onPage,
@@ -179,45 +182,65 @@ class _HomePageControls extends StatelessWidget {
   final int totalPages;
   final void Function(int) onPage;
 
+  /// `null` stands for an ellipsis between non-adjacent page numbers.
+  static List<int?> window(int total, int active) {
+    if (total <= 5) return [for (var p = 1; p <= total; p++) p];
+    final visible = <int>{1, total, active};
+    for (var d = -1; d <= 1; d++) {
+      final p = active + d;
+      if (p >= 1 && p <= total) visible.add(p);
+    }
+    if (active <= 2) visible.addAll([2, 3, 4]);
+    if (active >= total - 1) {
+      visible.addAll([total - 1, total - 2, total - 3]);
+    }
+    final sorted = visible.toList()..sort();
+    final out = <int?>[];
+    var previous = 0;
+    for (final p in sorted) {
+      if (previous > 0 && p - previous > 1) out.add(null);
+      out.add(p);
+      previous = p;
+    }
+    return out;
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Flexible(
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _PageArrow(
-            icon: Icons.chevron_left_rounded,
-            enabled: page > 1,
-            onTap: () => onPage(page - 1),
-          ),
-          const SizedBox(width: 4),
-          Flexible(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              reverse: true,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (var p = 1; p <= totalPages; p++) ...[
-                    if (p > 1) const SizedBox(width: 4),
-                    _PageChip(
-                      number: p,
-                      active: p == page,
-                      onTap: () => onPage(p),
-                    ),
-                  ],
-                ],
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _PageArrow(
+          icon: Icons.chevron_left_rounded,
+          enabled: page > 1,
+          onTap: () => onPage(page - 1),
+        ),
+        const SizedBox(width: 4),
+        for (final item in window(totalPages, page)) ...[
+          if (item == null)
+            const SizedBox(
+              width: 16,
+              child: Center(
+                child: Text(
+                  '…',
+                  style: TextStyle(color: StoreTheme.inkMuted, fontSize: 12),
+                ),
               ),
+            )
+          else
+            _PageChip(
+              number: item,
+              active: item == page,
+              onTap: () => onPage(item),
             ),
-          ),
           const SizedBox(width: 4),
-          _PageArrow(
-            icon: Icons.chevron_right_rounded,
-            enabled: page < totalPages,
-            onTap: () => onPage(page + 1),
-          ),
         ],
-      ),
+        _PageArrow(
+          icon: Icons.chevron_right_rounded,
+          enabled: page < totalPages,
+          onTap: () => onPage(page + 1),
+        ),
+      ],
     );
   }
 }
@@ -487,7 +510,7 @@ class _Collections extends StatelessWidget {
 }
 
 /// A collection is editorial and deliberately not a product group
-/// (CATALOG-GUIDE.md §6: linking them would be a schema change). So this is
+/// (CATALOG-GUIDE.md Â§6: linking them would be a schema change). So this is
 /// a description, not a link into a filtered list — tapping it says what it
 /// is rather than pretending it filters.
 class _CollectionTile extends StatelessWidget {
