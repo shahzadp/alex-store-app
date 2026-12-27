@@ -40,7 +40,8 @@ class AlexStoreApp extends StatefulWidget {
   State<AlexStoreApp> createState() => _AlexStoreAppState();
 }
 
-class _AlexStoreAppState extends State<AlexStoreApp> {
+class _AlexStoreAppState extends State<AlexStoreApp>
+    with WidgetsBindingObserver {
   late final CatalogService _service;
   late final SavedStore _saved;
   late final RecentStore _recent;
@@ -51,6 +52,7 @@ class _AlexStoreAppState extends State<AlexStoreApp> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _service = CatalogService();
     // Fire and forget. The first frame renders immediately and the tab shell
     // shows skeletons off `service.stream` while this resolves — blocking on
@@ -83,7 +85,15 @@ class _AlexStoreAppState extends State<AlexStoreApp> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(LocationService.warm());
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _deepLinks.dispose();
     _service.dispose();
     _saved.dispose();

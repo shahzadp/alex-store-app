@@ -95,7 +95,7 @@ void main() {
     var called = 0;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
-      called++;
+      if (call.method == 'location') called++;
       return {'status': 'denied'};
     });
 

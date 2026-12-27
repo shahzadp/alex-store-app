@@ -265,11 +265,10 @@ class MainActivity : FlutterActivity() {
     /**
      * Fast, cached location for the Buy button.
      *
-     * A recent last-known or persisted fix (<= 30s old, <= 100m) is returned
-     * immediately with zero GPS wait. Otherwise we ask for a fresh fix with a
-     * short [waitMs] deadline (1.8s on a tap, 10s for background warmup) and
-     * cache the best result for the next tap. Indoors GPS can take >9s to lock;
-     * waiting that long on every Buy tap measured ~9s with no accuracy gain.
+     * A recent cached fix (<= 60s old, <= 100m) is returned immediately with
+     * zero GPS wait. Otherwise we ask for a fresh fix with a short [waitMs]
+     * deadline (1.8s on a tap, 10s for background warmup) and stop on the
+     * first usable fix instead of waiting for a GPS lock that may never arrive.
      */
     private fun currentLocation(
         result: MethodChannel.Result?,
@@ -303,28 +302,36 @@ class MainActivity : FlutterActivity() {
         val prefs = getSharedPreferences("alex_store_app", MODE_PRIVATE)
         val now = System.currentTimeMillis()
         var best: Location? = null
+        // Freshness is measured from when WE observed/cached the fix, not from
+        // Android's Location.time (which can be minutes old even on a phone
+        // that has not moved, causing needless 1.8s waits on every other tap).
+        var bestCachedAt = 0L
 
         // Persisted fix from a previous launch (warm start).
-        if (prefs.contains("best_lat")) {
-            val saved = Location(LocationManager.GPS_PROVIDER).apply {
+        val savedAt = prefs.getLong("best_at", 0L)
+        if (prefs.contains("best_lat") && now - savedAt < 5 * 60 * 1000L) {
+            best = Location(LocationManager.GPS_PROVIDER).apply {
                 latitude = prefs.getFloat("best_lat", 0f).toDouble()
                 longitude = prefs.getFloat("best_lng", 0f).toDouble()
                 accuracy = prefs.getFloat("best_acc", 999f)
-                time = prefs.getLong("best_at", 0L)
+                time = savedAt
             }
-            if (now - saved.time < 5 * 60 * 1000L) best = saved
+            bestCachedAt = savedAt
         }
 
-        // Last-known fixes, preferring a fresh, accurate one.
         for (provider in providers) {
             try {
                 val last = manager.getLastKnownLocation(provider) ?: continue
                 val previous = best
+                val previousAge = if (bestCachedAt > 0) now - bestCachedAt else Long.MAX_VALUE
+                val lastAge = if (last.time > 0) now - last.time else 0L
                 val better = previous == null ||
-                    (now - last.time < 30_000L && now - previous.time >= 30_000L) ||
-                    (last.accuracy < previous.accuracy &&
-                        (now - last.time < 30_000L || now - previous.time >= 30_000L))
-                if (better) best = last
+                    (lastAge < 30_000L && previousAge >= 30_000L) ||
+                    (last.accuracy < previous.accuracy && lastAge <= previousAge + 30_000L)
+                if (better) {
+                    best = last
+                    bestCachedAt = last.time.takeIf { it > 0 } ?: now
+                }
             } catch (_: SecurityException) {
             }
         }
@@ -353,11 +360,13 @@ class MainActivity : FlutterActivity() {
                 )
                 return
             }
+            // Cache the time we observed it, so repeat taps are instant.
+            val observedAt = if (bestCachedAt > 0 && now - bestCachedAt <= 60_000L) bestCachedAt else now
             prefs.edit()
                 .putFloat("best_lat", loc.latitude.toFloat())
                 .putFloat("best_lng", loc.longitude.toFloat())
                 .putFloat("best_acc", loc.accuracy)
-                .putLong("best_at", if (loc.time > 0) loc.time else now)
+                .putLong("best_at", observedAt)
                 .apply()
             result?.success(
                 mapOf(
@@ -371,10 +380,10 @@ class MainActivity : FlutterActivity() {
             )
         }
 
-        // Fresh fix: no new GPS acquisition needed.
+        // Fresh cached fix: no new GPS acquisition needed.
         val immediate = best
         if (immediate != null &&
-            now - immediate.time <= 30_000L &&
+            now - bestCachedAt <= 60_000L &&
             immediate.accuracy <= 100f
         ) {
             complete()
@@ -387,10 +396,11 @@ class MainActivity : FlutterActivity() {
                 val previous = best
                 if (previous == null || location.accuracy < previous.accuracy) {
                     best = location
+                    bestCachedAt = System.currentTimeMillis()
                 }
-                if (location.accuracy <= 15f ||
-                    location.provider == LocationManager.GPS_PROVIDER
-                ) {
+                // First usable fix (network or GPS) is enough — no need to keep
+                // waiting for a GPS lock that often never arrives indoors.
+                if (location.accuracy <= 100f) {
                     complete()
                 }
             }

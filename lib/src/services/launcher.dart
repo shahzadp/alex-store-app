@@ -26,6 +26,8 @@
 /// questions about them correctly — but nothing here depends on that answer.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -85,6 +87,8 @@ Future<void> openWhatsApp({
       opened: opened,
       status: status,
     );
+    // Keep the shared location cache warm for the next Buy tap (any vendor).
+    unawaited(LocationService.warm());
   }
 
   final direct = whatsappAppLink(number: number, message: text);
