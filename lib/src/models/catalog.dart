@@ -291,7 +291,9 @@ class Product {
   factory Product.fromJson(Map<String, dynamic> json) {
     return Product(
       slug: (json['slug'] as String?) ?? '',
-      name: (json['name'] as String?) ?? '',
+      // Vendor syncs can carry Urdu that arrives as literal question marks.
+      // Drop them rather than showing "??? ????" on cards or in WhatsApp.
+      name: _cleanName((json['name'] as String?) ?? ''),
       category: (json['category'] as String?)?.trim().isNotEmpty == true
           ? (json['category'] as String).trim()
           : 'General',
@@ -661,6 +663,11 @@ class Catalog {
     );
   }
 }
+
+/// Drops trailing question-mark runs from vendor names that carried Urdu text
+/// through a lossy sync. Plain names are returned unchanged.
+String _cleanName(String raw) =>
+    raw.replaceFirst(RegExp(r'[\s?؟]+$'), '').trim();
 
 String? _asStringOrNull(Object? raw) {
   if (raw is! String) return null;
