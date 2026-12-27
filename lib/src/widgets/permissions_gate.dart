@@ -11,6 +11,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../services/location_service.dart';
 import '../services/startup_permissions.dart';
 import '../theme.dart';
 
@@ -28,6 +29,7 @@ class _PermissionsGateState extends State<PermissionsGate>
   bool? _location;
   bool? _install;
   bool _busy = false;
+  bool _warmed = false;
   String? _message;
 
   @override
@@ -55,6 +57,10 @@ class _PermissionsGateState extends State<PermissionsGate>
       _location = result.location;
       _install = result.install;
     });
+    if (result.location && result.install && !_warmed) {
+      _warmed = true;
+      unawaited(LocationService.warm());
+    }
   }
 
   Future<void> _requestLocation() async {

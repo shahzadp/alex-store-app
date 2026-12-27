@@ -88,6 +88,18 @@ class LocationService {
     }
   }
 
+  /// Kicks off a silent background fix at app launch so the first Buy tap
+  /// hits a warm cache instead of waiting for GPS.
+  static Future<void> warm() async {
+    try {
+      await _channel.invokeMethod<void>('warmLocation');
+    } on MissingPluginException {
+      // Warmup is best effort; Buy still asks for a fix itself.
+    } on PlatformException {
+      // Warmup is best effort; Buy still asks for a fix itself.
+    }
+  }
+
   /// Appends the location line without touching the product/vendor message.
   static String withLocation(String message, LocationFix fix) =>
       '$message\n${fix.messageLine}';

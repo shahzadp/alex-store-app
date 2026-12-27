@@ -89,6 +89,12 @@ class MainActivity : FlutterActivity() {
                 "location" -> {
                     requestLocation(result)
                 }
+                "warmLocation" -> {
+                    // Fire-and-forget background refresh so the next Buy tap
+                    // hits a warm cached fix instead of waiting for GPS.
+                    currentLocation(null, 0L, 10000L)
+                    result.success(true)
+                }
                 "startupPermissions" -> {
                     result.success(
                         mapOf(
@@ -222,7 +228,7 @@ class MainActivity : FlutterActivity() {
             grantResults[0] == PackageManager.PERMISSION_GRANTED
         ) {
             val permMs = System.currentTimeMillis() - pendingLocationStarted
-            currentLocation(pending, permMs)
+            currentLocation(pending, permMs, 1800L)
         } else {
             pending.success(
                 mapOf(
@@ -240,7 +246,7 @@ class MainActivity : FlutterActivity() {
         if (fine == PackageManager.PERMISSION_GRANTED ||
             coarse == PackageManager.PERMISSION_GRANTED
         ) {
-            currentLocation(result, 0L)
+            currentLocation(result, 0L, 1800L)
             return
         }
         // One pending result: the permission dialog resolves this exact tap.
@@ -257,11 +263,19 @@ class MainActivity : FlutterActivity() {
     }
 
     /**
-     * GPS-first single fix with a 9-second deadline so a weak signal never
-     * leaves the Buy button hanging. Best accuracy wins; the caller decides
-     * whether to append it to the WhatsApp message.
+     * Fast, cached location for the Buy button.
+     *
+     * A recent last-known or persisted fix (<= 30s old, <= 100m) is returned
+     * immediately with zero GPS wait. Otherwise we ask for a fresh fix with a
+     * short [waitMs] deadline (1.8s on a tap, 10s for background warmup) and
+     * cache the best result for the next tap. Indoors GPS can take >9s to lock;
+     * waiting that long on every Buy tap measured ~9s with no accuracy gain.
      */
-    private fun currentLocation(result: MethodChannel.Result, permMs: Long) {
+    private fun currentLocation(
+        result: MethodChannel.Result?,
+        permMs: Long,
+        waitMs: Long = 1800L,
+    ) {
         val fixStarted = System.currentTimeMillis()
         val manager = getSystemService(LocationManager::class.java)
         val fine = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
@@ -276,7 +290,7 @@ class MainActivity : FlutterActivity() {
             providers.add(LocationManager.NETWORK_PROVIDER)
         }
         if (manager == null || providers.isEmpty()) {
-            result.success(
+            result?.success(
                 mapOf(
                     "status" to "unavailable",
                     "permMs" to permMs,
@@ -286,19 +300,37 @@ class MainActivity : FlutterActivity() {
             return
         }
 
-        val handler = Handler(Looper.getMainLooper())
-        val done = AtomicBoolean(false)
+        val prefs = getSharedPreferences("alex_store_app", MODE_PRIVATE)
+        val now = System.currentTimeMillis()
         var best: Location? = null
+
+        // Persisted fix from a previous launch (warm start).
+        if (prefs.contains("best_lat")) {
+            val saved = Location(LocationManager.GPS_PROVIDER).apply {
+                latitude = prefs.getFloat("best_lat", 0f).toDouble()
+                longitude = prefs.getFloat("best_lng", 0f).toDouble()
+                accuracy = prefs.getFloat("best_acc", 999f)
+                time = prefs.getLong("best_at", 0L)
+            }
+            if (now - saved.time < 5 * 60 * 1000L) best = saved
+        }
+
+        // Last-known fixes, preferring a fresh, accurate one.
         for (provider in providers) {
             try {
-                val last = manager.getLastKnownLocation(provider)
-                if (last != null && (best == null || last.accuracy < best.accuracy)) {
-                    best = last
-                }
+                val last = manager.getLastKnownLocation(provider) ?: continue
+                val previous = best
+                val better = previous == null ||
+                    (now - last.time < 30_000L && now - previous.time >= 30_000L) ||
+                    (last.accuracy < previous.accuracy &&
+                        (now - last.time < 30_000L || now - previous.time >= 30_000L))
+                if (better) best = last
             } catch (_: SecurityException) {
             }
         }
 
+        val handler = Handler(Looper.getMainLooper())
+        val done = AtomicBoolean(false)
         var listener: LocationListener? = null
         fun complete() {
             if (!done.compareAndSet(false, true)) return
@@ -312,25 +344,41 @@ class MainActivity : FlutterActivity() {
             val loc = best
             val fixMs = System.currentTimeMillis() - fixStarted
             if (loc == null) {
-                result.success(
+                result?.success(
                     mapOf(
                         "status" to "unavailable",
                         "permMs" to permMs,
                         "fixMs" to fixMs,
                     ),
                 )
-            } else {
-                result.success(
-                    mapOf(
-                        "status" to "ok",
-                        "lat" to loc.latitude,
-                        "lng" to loc.longitude,
-                        "accuracy" to loc.accuracy.toDouble(),
-                        "permMs" to permMs,
-                        "fixMs" to fixMs,
-                    ),
-                )
+                return
             }
+            prefs.edit()
+                .putFloat("best_lat", loc.latitude.toFloat())
+                .putFloat("best_lng", loc.longitude.toFloat())
+                .putFloat("best_acc", loc.accuracy)
+                .putLong("best_at", if (loc.time > 0) loc.time else now)
+                .apply()
+            result?.success(
+                mapOf(
+                    "status" to "ok",
+                    "lat" to loc.latitude,
+                    "lng" to loc.longitude,
+                    "accuracy" to loc.accuracy.toDouble(),
+                    "permMs" to permMs,
+                    "fixMs" to fixMs,
+                ),
+            )
+        }
+
+        // Fresh fix: no new GPS acquisition needed.
+        val immediate = best
+        if (immediate != null &&
+            now - immediate.time <= 30_000L &&
+            immediate.accuracy <= 100f
+        ) {
+            complete()
+            return
         }
 
         listener = object : LocationListener {
@@ -340,7 +388,6 @@ class MainActivity : FlutterActivity() {
                 if (previous == null || location.accuracy < previous.accuracy) {
                     best = location
                 }
-                // A good GPS fix, or any fix under 15 m, is precise enough to use now.
                 if (location.accuracy <= 15f ||
                     location.provider == LocationManager.GPS_PROVIDER
                 ) {
@@ -363,11 +410,6 @@ class MainActivity : FlutterActivity() {
             } catch (_: IllegalArgumentException) {
             }
         }
-        val immediate = best
-        if (immediate != null && immediate.accuracy <= 15f) {
-            complete()
-        } else {
-            handler.postDelayed({ complete() }, 9000)
-        }
+        handler.postDelayed({ complete() }, waitMs)
     }
 }

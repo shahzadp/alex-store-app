@@ -13,6 +13,7 @@ import 'src/services/apk_installer.dart';
 import 'src/services/catalog_service.dart';
 import 'src/services/deep_link_service.dart';
 import 'src/services/local_stores.dart';
+import 'src/services/location_service.dart';
 import 'src/services/promo_notifications.dart';
 import 'src/services/voucher_store.dart';
 import 'src/services/whatsapp.dart';
@@ -27,6 +28,8 @@ void main() {
   // gets a chance to clean up its cache. Remove any update APK left behind on
   // the next launch; fire and forget so the storefront paints immediately.
   unawaited(ApkInstaller.clear());
+  // Warm the cached location fix while the shopper browses, so Buy is instant.
+  unawaited(LocationService.warm());
   runApp(const PermissionsGate(child: AlexStoreApp()));
 }
 
