@@ -30,6 +30,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../theme.dart';
+import 'buy_benchmark.dart';
 import 'location_service.dart';
 import 'whatsapp.dart';
 
@@ -63,17 +64,55 @@ Future<void> openWhatsApp({
   required String number,
   required String message,
 }) async {
+  BuyBenchmark.start();
+
   // Precise, opt-in location for delivery, appended to the exact message the
   // product/vendor routing already built. A denied or slow fix changes nothing.
-  final fix = await LocationService.current();
+  final locationWatch = Stopwatch()..start();
+  final location = await LocationService.current();
+  locationWatch.stop();
+  final fix = location.fix;
   final text = fix == null ? message : LocationService.withLocation(message, fix);
 
-  final direct = whatsappAppLink(number: number, message: text);
-  final opened = await launch(direct);
-  if (opened || !context.mounted) return;
+  void complete({required int launchMs, required bool opened, required String status}) {
+    BuyBenchmark.finish(
+      locationMs: locationWatch.elapsedMilliseconds,
+      permMs: location.permMs,
+      fixMs: location.fixMs,
+      launchMs: launchMs,
+      accuracy: fix?.accuracy,
+      shared: fix != null,
+      opened: opened,
+      status: status,
+    );
+  }
 
+  final direct = whatsappAppLink(number: number, message: text);
+  final directWatch = Stopwatch()..start();
+  final opened = await launch(direct);
+  directWatch.stop();
+  if (opened || !context.mounted) {
+    complete(launchMs: directWatch.elapsedMilliseconds, opened: opened, status: 'direct');
+    return;
+  }
+
+  final webWatch = Stopwatch()..start();
   final openedWeb = await launch(whatsappLink(number: number, message: text));
-  if (openedWeb || !context.mounted) return;
+  webWatch.stop();
+  if (openedWeb || !context.mounted) {
+    complete(
+      launchMs: directWatch.elapsedMilliseconds + webWatch.elapsedMilliseconds,
+      opened: openedWeb,
+      status: 'web',
+    );
+    return;
+  }
+
+  complete(
+    launchMs: directWatch.elapsedMilliseconds + webWatch.elapsedMilliseconds,
+    opened: false,
+    status: 'failed',
+  );
 
   await showDialog<void>(
     context: context,

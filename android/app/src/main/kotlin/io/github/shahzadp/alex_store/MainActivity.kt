@@ -21,6 +21,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 class MainActivity : FlutterActivity() {
     private var pendingLocationResult: MethodChannel.Result? = null
+    private var pendingLocationStarted = 0L
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(
@@ -220,9 +221,15 @@ class MainActivity : FlutterActivity() {
         if (grantResults.isNotEmpty() &&
             grantResults[0] == PackageManager.PERMISSION_GRANTED
         ) {
-            currentLocation(pending)
+            val permMs = System.currentTimeMillis() - pendingLocationStarted
+            currentLocation(pending, permMs)
         } else {
-            pending.success(mapOf("status" to "denied"))
+            pending.success(
+                mapOf(
+                    "status" to "denied",
+                    "permMs" to System.currentTimeMillis() - pendingLocationStarted,
+                ),
+            )
         }
     }
 
@@ -233,12 +240,13 @@ class MainActivity : FlutterActivity() {
         if (fine == PackageManager.PERMISSION_GRANTED ||
             coarse == PackageManager.PERMISSION_GRANTED
         ) {
-            currentLocation(result)
+            currentLocation(result, 0L)
             return
         }
         // One pending result: the permission dialog resolves this exact tap.
         pendingLocationResult?.success(mapOf("status" to "cancelled"))
         pendingLocationResult = result
+        pendingLocationStarted = System.currentTimeMillis()
         requestPermissions(
             arrayOf(
                 Manifest.permission.ACCESS_FINE_LOCATION,
@@ -253,7 +261,8 @@ class MainActivity : FlutterActivity() {
      * leaves the Buy button hanging. Best accuracy wins; the caller decides
      * whether to append it to the WhatsApp message.
      */
-    private fun currentLocation(result: MethodChannel.Result) {
+    private fun currentLocation(result: MethodChannel.Result, permMs: Long) {
+        val fixStarted = System.currentTimeMillis()
         val manager = getSystemService(LocationManager::class.java)
         val fine = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
             PackageManager.PERMISSION_GRANTED
@@ -267,7 +276,13 @@ class MainActivity : FlutterActivity() {
             providers.add(LocationManager.NETWORK_PROVIDER)
         }
         if (manager == null || providers.isEmpty()) {
-            result.success(mapOf("status" to "unavailable"))
+            result.success(
+                mapOf(
+                    "status" to "unavailable",
+                    "permMs" to permMs,
+                    "fixMs" to System.currentTimeMillis() - fixStarted,
+                ),
+            )
             return
         }
 
@@ -295,8 +310,15 @@ class MainActivity : FlutterActivity() {
                 }
             }
             val loc = best
+            val fixMs = System.currentTimeMillis() - fixStarted
             if (loc == null) {
-                result.success(mapOf("status" to "unavailable"))
+                result.success(
+                    mapOf(
+                        "status" to "unavailable",
+                        "permMs" to permMs,
+                        "fixMs" to fixMs,
+                    ),
+                )
             } else {
                 result.success(
                     mapOf(
@@ -304,6 +326,8 @@ class MainActivity : FlutterActivity() {
                         "lat" to loc.latitude,
                         "lng" to loc.longitude,
                         "accuracy" to loc.accuracy.toDouble(),
+                        "permMs" to permMs,
+                        "fixMs" to fixMs,
                     ),
                 )
             }

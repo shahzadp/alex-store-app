@@ -11,6 +11,7 @@ import '../theme.dart';
 import '../widgets/product_card.dart';
 import '../widgets/product_image.dart';
 import '../widgets/product_row.dart';
+import '../widgets/benchmark_sheet.dart';
 import '../widgets/skeleton.dart';
 import '../widgets/states.dart';
 import '../widgets/vendor_check_badge.dart';
@@ -365,7 +366,11 @@ class _Hero extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(catalog.store.name, style: theme.textTheme.displaySmall),
+          // Long-press opens the Buy timing diagnostics sheet (hidden dev tool).
+          GestureDetector(
+            onLongPress: () => showBenchmarkSheet(context),
+            child: Text(catalog.store.name, style: theme.textTheme.displaySmall),
+          ),
           if (vendors.isNotEmpty) ...[
             const SizedBox(height: 18),
             Text('SHOP BY VENDOR', style: theme.textTheme.labelSmall),
